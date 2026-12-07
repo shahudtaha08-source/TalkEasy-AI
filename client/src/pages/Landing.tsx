@@ -229,21 +229,21 @@ export default function Landing() {
       </section>
 
       <section className="py-20 px-6 max-w-4xl mx-auto">
-        <p className="text-sm font-bold tracking-widest text-teal-600 uppercase text-center mb-2">About TalkEasy AI</p>
-        <h2 className="text-3xl md:text-4xl font-display font-bold text-center mb-3 text-slate-900 dark:text-white">What TalkEasy AI Is</h2>
-        <p className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400 mb-8">{t("appName")} 6.4.0</p>
+        <p className="text-sm font-bold tracking-widest text-teal-600 uppercase text-center mb-2">About TalkEasy</p>
+        <h2 className="text-3xl md:text-4xl font-display font-bold text-center mb-3 text-slate-900 dark:text-white">What TalkEasy Is</h2>
+        <p className="text-center text-xs font-semibold text-slate-500 dark:text-slate-400 mb-8">{t("appName")} 6.6.0</p>
         <div className="prose prose-lg max-w-none text-slate-600 dark:text-slate-300">
           <p className="text-center text-lg leading-relaxed mb-6">
-            TalkEasy AI is a mental-wellness support web application designed to provide accessible emotional support and wellness tools.
+            TalkEasy is a mental-wellness support web application designed to provide accessible emotional support and wellness tools.
           </p>
           <p className="text-center text-lg leading-relaxed mb-6">
-            It exists because emotional wellbeing shouldn't be inaccessible or intimidating. Many people struggle to express their feelings, track their emotional patterns, or know where to turn when they need support. TalkEasy AI aims to reduce that friction.
+            It exists because emotional wellbeing shouldn't be inaccessible or intimidating. Many people struggle to express their feelings, track their emotional patterns, or know where to turn when they need support. TalkEasy aims to reduce that friction.
           </p>
           <p className="text-center text-lg leading-relaxed mb-6">
             The platform provides supportive conversation, mood tracking, habit building, journaling, and resources to help users understand their emotional patterns and find appropriate support when needed.
           </p>
           <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-2xl p-6 mt-8">
-            <p className="text-amber-800 dark:text-amber-300 font-semibold text-center mb-3">Important: TalkEasy AI is NOT a therapist, doctor, or diagnostic system.</p>
+            <p className="text-amber-800 dark:text-amber-300 font-semibold text-center mb-3">Important: TalkEasy is NOT a therapist, doctor, or diagnostic system.</p>
             <p className="text-amber-700 dark:text-amber-400 text-center text-sm">
               It does not diagnose mental health conditions, prescribe medication, or replace licensed professionals. For clinical care, crisis situations, or emergency needs, users should seek appropriate professional/emergency support.
             </p>
@@ -301,7 +301,7 @@ export default function Landing() {
       </section>
 
       <footer className="text-center py-8 bg-slate-100 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-slate-500 text-sm space-y-2">
-        <p>© {new Date().getFullYear()} {t("appName")} 6.4.0 · Designed and Developed by {t("developerName")}</p>
+        <p>© {new Date().getFullYear()} {t("appName")} 6.6.0</p>
         <p>
           Contact:{" "}
           <a href={SUPPORT_MAILTO} className="font-semibold text-teal-600 hover:underline break-all">

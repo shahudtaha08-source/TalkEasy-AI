@@ -66,7 +66,7 @@ export default function Chatbot() {
     <div className="mx-auto flex min-h-0 w-full max-w-4xl grow basis-0 flex-col p-4 md:p-8">
       <div className="mb-4 flex shrink-0 items-center gap-3 md:mb-6 md:gap-4">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-3xl bg-teal-100 dark:bg-teal-900/30 md:h-14 md:w-14"><MessageCircle className="h-6 w-6 text-teal-600 md:h-7 md:w-7" /></div>
-        <div className="min-w-0"><h1 className="text-2xl font-display font-extrabold sm:text-3xl md:text-4xl">Support Chat</h1><p className="text-sm text-muted-foreground">TalkEasy AI by Taha Shahud · Powered locally by Ollama Phi-3</p></div>
+        <div className="min-w-0"><h1 className="text-2xl font-display font-extrabold sm:text-3xl md:text-4xl">Support Chat</h1><p className="text-sm text-muted-foreground">TalkEasy – Powered locally by Ollama Phi-3</p></div>
       </div>
       <div className="min-h-0 grow basis-0 space-y-4 overflow-y-auto overscroll-contain rounded-3xl glass-card border border-slate-200 p-5 dark:border-slate-800 md:p-7">
         {messages.length === 0 && <div className="text-center text-muted-foreground py-16"><MessageCircle className="w-10 h-10 mx-auto mb-4 text-teal-600" /><p className="font-semibold text-foreground mb-2">How can I support you today?</p><p className="text-sm">This is Support Chat, not therapy or a diagnostic service.</p></div>}

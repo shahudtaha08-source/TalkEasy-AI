@@ -74,13 +74,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         updatedAt: new Date(),
       };
 
-      if (existing) {
-        await db.update(userPreferences).set(payload).where(eq(userPreferences.userId, userId));
-      } else {
-        await db.insert(userPreferences).values(payload);
-      }
-      const [updated] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
-      res.json(updated);
+      // One write round-trip instead of write + re-select: RETURNING hands back
+      // the saved row directly. This endpoint runs on every sidebar/layout
+      // autosave, so the extra SELECT is pure overhead.
+      const [saved] = existing
+        ? await db
+            .update(userPreferences)
+            .set(payload)
+            .where(eq(userPreferences.userId, userId))
+            .returning()
+        : await db.insert(userPreferences).values(payload).returning();
+      res.json(saved);
     } catch (error) {
       console.error("User preferences save error:", error);
       res.status(400).json({ message: "Failed to save user preferences" });

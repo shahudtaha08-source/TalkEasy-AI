@@ -1,303 +1,332 @@
-import PersonalGoals from "./pages/PersonalGoals";
-import WellnessDNA from "./pages/WellnessDNA";
-import SafetyPlan from "./pages/SafetyPlan";
-import PersonalWellnessPlan from "./pages/PersonalWellnessPlan";
-import PatternExplorer from "./pages/PatternExplorer";
-import ReflectionPrompts from "./pages/ReflectionPrompts";
-import WellnessJourney from "./pages/WellnessJourney";
-import SinceLastCheckin from "./pages/SinceLastCheckin";
-import LifeTimeline from "./pages/LifeTimeline";
-import WhyToday from "./pages/WhyToday";
-import FocusMode from "./pages/FocusMode";
-import ThenVsNow from "./pages/ThenVsNow";
-import { Switch, Route, Redirect } from "wouter";
+import { lazy, Suspense, type ReactNode } from "react";
+import { Loader2 } from "lucide-react";
+import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 
-// Components
+// ─── Shell (eager) ───────────────────────────────────────────────────────────
+// Only the pieces needed to paint the first screen are imported statically.
+// Every page below is split into its own chunk and fetched on first visit, so
+// the initial download no longer carries ~50 routes' worth of code.
 import { Layout } from "@/components/Layout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ThemeInitializer } from "@/hooks/use-theme";
+import NotFound from "@/pages/not-found";
 
-// Pages
-import Dashboard from "@/pages/Dashboard";
-import Chatbot from "@/pages/Chatbot";
-import MoodTracker from "@/pages/MoodTracker";
-import MoodTrackerEnhanced from "@/pages/MoodTrackerEnhanced";
-import ExerciseTracker from "@/pages/ExerciseTracker";
-import HabitTracker from "@/pages/HabitTracker";
-import SleepTracker from "@/pages/SleepTracker";
-import Statistics from "@/pages/Statistics";
-import EmotionalHistory from "@/pages/EmotionalHistory";
-import FindHelp from "@/pages/FindHelp";
-import Journal from "@/pages/Journal";
-import Resources from "@/pages/Resources";
-import ResourceDetail from "@/pages/ResourceDetail";
-import Settings from "@/pages/Settings";
-import WaterIntake from "@/pages/WaterIntake";
-import StressTracker from "@/pages/StressTracker";
-import HealthDashboard from "@/pages/HealthDashboard";
-import Insights from "@/pages/Insights";
-import Trends30Days from "@/pages/Trends30Days";
-import Trends90Days from "@/pages/Trends90Days";
-import ReportLibrary from "@/pages/ReportLibrary";
-import PrivacyPolicy from "@/pages/PrivacyPolicy";
-import TermsConditions from "@/pages/TermsConditions";
-import CookiePolicy from "@/pages/CookiePolicy";
-import CookiePreferences from "@/pages/CookiePreferences";
-import ForgotPassword from "@/pages/ForgotPassword";
-import ResetPassword from "@/pages/ResetPassword";
-import Landing from "@/pages/Landing";
+// ─── Pages (route-level code splitting) ──────────────────────────────────────
+const Landing = lazy(() => import("@/pages/Landing"));
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Chatbot = lazy(() => import("@/pages/Chatbot"));
+const MoodTracker = lazy(() => import("@/pages/MoodTracker"));
+const MoodTrackerEnhanced = lazy(() => import("@/pages/MoodTrackerEnhanced"));
+const ExerciseTracker = lazy(() => import("@/pages/ExerciseTracker"));
+const HabitTracker = lazy(() => import("@/pages/HabitTracker"));
+const SleepTracker = lazy(() => import("@/pages/SleepTracker"));
+const Statistics = lazy(() => import("@/pages/Statistics"));
+const EmotionalHistory = lazy(() => import("@/pages/EmotionalHistory"));
+const FindHelp = lazy(() => import("@/pages/FindHelp"));
+const Journal = lazy(() => import("@/pages/Journal"));
+const Resources = lazy(() => import("@/pages/Resources"));
+const ResourceDetail = lazy(() => import("@/pages/ResourceDetail"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const WaterIntake = lazy(() => import("@/pages/WaterIntake"));
+const StressTracker = lazy(() => import("@/pages/StressTracker"));
+const HealthDashboard = lazy(() => import("@/pages/HealthDashboard"));
+const Insights = lazy(() => import("@/pages/Insights"));
+const Trends30Days = lazy(() => import("@/pages/Trends30Days"));
+const Trends90Days = lazy(() => import("@/pages/Trends90Days"));
+const ReportLibrary = lazy(() => import("@/pages/ReportLibrary"));
+const PrivacyPolicy = lazy(() => import("@/pages/PrivacyPolicy"));
+const TermsConditions = lazy(() => import("@/pages/TermsConditions"));
+const CookiePolicy = lazy(() => import("@/pages/CookiePolicy"));
+const CookiePreferences = lazy(() => import("@/pages/CookiePreferences"));
+const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const PersonalGoals = lazy(() => import("@/pages/PersonalGoals"));
+const WellnessDNA = lazy(() => import("@/pages/WellnessDNA"));
+const SafetyPlan = lazy(() => import("@/pages/SafetyPlan"));
+const PersonalWellnessPlan = lazy(() => import("@/pages/PersonalWellnessPlan"));
+const PatternExplorer = lazy(() => import("@/pages/PatternExplorer"));
+const ReflectionPrompts = lazy(() => import("@/pages/ReflectionPrompts"));
+const WellnessJourney = lazy(() => import("@/pages/WellnessJourney"));
+const SinceLastCheckin = lazy(() => import("@/pages/SinceLastCheckin"));
+const LifeTimeline = lazy(() => import("@/pages/LifeTimeline"));
+const WhyToday = lazy(() => import("@/pages/WhyToday"));
+const FocusMode = lazy(() => import("@/pages/FocusMode"));
+const ThenVsNow = lazy(() => import("@/pages/ThenVsNow"));
+const TalkEasyLab = lazy(() => import("@/pages/TalkEasyLab"));
+
+/**
+ * Lightweight placeholder shown only while a route chunk downloads. It keeps
+ * the Layout (sidebar, header) mounted so navigation never flashes the whole
+ * shell on a slow connection.
+ */
+function RouteFallback({ fullscreen = false }: { fullscreen?: boolean }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`flex w-full flex-1 items-center justify-center py-16 ${fullscreen ? "min-h-screen" : ""}`}
+    >
+      <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
+
+function Page({ children, fullscreen = false }: { children: ReactNode; fullscreen?: boolean }) {
+  return <Suspense fallback={<RouteFallback fullscreen={fullscreen} />}>{children}</Suspense>;
+}
 
 function Router() {
   return (
     <Switch>
       <Route path="/">
-        <Landing />
+        <Page fullscreen>
+          <Landing />
+        </Page>
       </Route>
 
       <Route path="/dashboard">
         <ProtectedRoute>
-          <Layout><Dashboard /></Layout>
+          <Layout><Page><Dashboard /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/chat">
         <ProtectedRoute>
-          <Layout><Chatbot /></Layout>
+          <Layout><Page><Chatbot /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/journal">
         <ProtectedRoute>
-          <Layout><Journal /></Layout>
+          <Layout><Page><Journal /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/mood">
         <ProtectedRoute>
-          <Layout><MoodTracker /></Layout>
+          <Layout><Page><MoodTracker /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/mood-enhanced">
         <ProtectedRoute>
-          <Layout><MoodTrackerEnhanced /></Layout>
+          <Layout><Page><MoodTrackerEnhanced /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/habits">
         <ProtectedRoute>
-          <Layout><HabitTracker /></Layout>
+          <Layout><Page><HabitTracker /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/sleep">
         <ProtectedRoute>
-          <Layout><SleepTracker /></Layout>
+          <Layout><Page><SleepTracker /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/water">
         <ProtectedRoute>
-          <Layout><WaterIntake /></Layout>
+          <Layout><Page><WaterIntake /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/stress">
         <ProtectedRoute>
-          <Layout><StressTracker /></Layout>
+          <Layout><Page><StressTracker /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/exercise">
         <ProtectedRoute>
-          <Layout><ExerciseTracker /></Layout>
+          <Layout><Page><ExerciseTracker /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/health">
         <ProtectedRoute>
-          <Layout><HealthDashboard /></Layout>
+          <Layout><Page><HealthDashboard /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/insights/wellness">
         <ProtectedRoute>
-          <Layout><Insights source="wellness" /></Layout>
+          <Layout><Page><Insights source="wellness" /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/insights/wearable">
         <ProtectedRoute>
-          <Layout><Insights source="wearable" /></Layout>
+          <Layout><Page><Insights source="wearable" /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/trends-30">
         <ProtectedRoute>
-          <Layout><Trends30Days /></Layout>
+          <Layout><Page><Trends30Days /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/trends-90">
         <ProtectedRoute>
-          <Layout><Trends90Days /></Layout>
+          <Layout><Page><Trends90Days /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/reports">
         <ProtectedRoute>
-          <Layout><ReportLibrary /></Layout>
+          <Layout><Page><ReportLibrary /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/statistics">
         <ProtectedRoute>
-          <Layout><Statistics /></Layout>
+          <Layout><Page><Statistics /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/history">
         <ProtectedRoute>
-          <Layout><EmotionalHistory /></Layout>
+          <Layout><Page><EmotionalHistory /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/help">
         <ProtectedRoute>
-          <Layout><FindHelp /></Layout>
+          <Layout><Page><FindHelp /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/resources">
         <ProtectedRoute>
-          <Layout><Resources /></Layout>
+          <Layout><Page><Resources /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/resources/:slug">
         <ProtectedRoute>
-          <Layout><ResourceDetail /></Layout>
+          <Layout><Page><ResourceDetail /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/settings">
         <ProtectedRoute>
-          <Layout><Settings /></Layout>
+          <Layout><Page><Settings /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       {/* Legal Pages */}
       <Route path="/privacy-policy">
-        <Layout><PrivacyPolicy /></Layout>
+        <Layout><Page><PrivacyPolicy /></Page></Layout>
       </Route>
 
       <Route path="/terms">
-        <Layout><TermsConditions /></Layout>
+        <Layout><Page><TermsConditions /></Page></Layout>
       </Route>
 
       <Route path="/cookie-policy">
-        <Layout><CookiePolicy /></Layout>
+        <Layout><Page><CookiePolicy /></Page></Layout>
       </Route>
 
       <Route path="/cookie-preferences">
-        <Layout><CookiePreferences /></Layout>
+        <Layout><Page><CookiePreferences /></Page></Layout>
       </Route>
 
       {/* Auth Pages */}
       <Route path="/forgot-password">
-        <ForgotPassword />
+        <Page fullscreen><ForgotPassword /></Page>
       </Route>
 
       <Route path="/reset-password">
-        <ResetPassword />
+        <Page fullscreen><ResetPassword /></Page>
       </Route>
 
-
-    
       <Route path="/goals">
         <ProtectedRoute>
-          <Layout><PersonalGoals /></Layout>
+          <Layout><Page><PersonalGoals /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/wellness-journey">
         <ProtectedRoute>
-          <Layout><WellnessJourney /></Layout>
+          <Layout><Page><WellnessJourney /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/reflections">
         <ProtectedRoute>
-          <Layout><ReflectionPrompts /></Layout>
+          <Layout><Page><ReflectionPrompts /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/pattern-explorer">
         <ProtectedRoute>
-          <Layout><PatternExplorer /></Layout>
+          <Layout><Page><PatternExplorer /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/wellness-plan">
         <ProtectedRoute>
-          <Layout><PersonalWellnessPlan /></Layout>
+          <Layout><Page><PersonalWellnessPlan /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/safety-plan">
         <ProtectedRoute>
-          <Layout><SafetyPlan /></Layout>
+          <Layout><Page><SafetyPlan /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/wellness-dna">
         <ProtectedRoute>
-          <Layout><WellnessDNA /></Layout>
+          <Layout><Page><WellnessDNA /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/then-vs-now">
         <ProtectedRoute>
-          <Layout><ThenVsNow /></Layout>
+          <Layout><Page><ThenVsNow /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/focus-mode">
         <ProtectedRoute>
-          <Layout><FocusMode /></Layout>
+          <Layout><Page><FocusMode /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/why-today">
         <ProtectedRoute>
-          <Layout><WhyToday /></Layout>
+          <Layout><Page><WhyToday /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/life-timeline">
         <ProtectedRoute>
-          <Layout><LifeTimeline /></Layout>
+          <Layout><Page><LifeTimeline /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/since-last-checkin">
         <ProtectedRoute>
-          <Layout><SinceLastCheckin /></Layout>
+          <Layout><Page><SinceLastCheckin /></Page></Layout>
         </ProtectedRoute>
       </Route>
 
       <Route path="/lab">
         <ProtectedRoute>
-          <Layout><TalkEasyLab /></Layout>
+          <Layout><Page><TalkEasyLab /></Page></Layout>
         </ProtectedRoute>
       </Route>
-              <Route component={NotFound} />
+
+      <Route component={NotFound} />
     </Switch>
   );
 }
@@ -317,6 +346,3 @@ function App() {
 }
 
 export default App;
-
-
-import TalkEasyLab from "./pages/TalkEasyLab";

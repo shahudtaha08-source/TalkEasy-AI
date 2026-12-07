@@ -36,12 +36,22 @@ test("Sidebar drawer uses modal semantics only while open below 1024px", () => {
   assert.match(sidebar, /mobileOpen && isDrawer && \(/);
 });
 
-test("Sidebar keeps Escape, close-button focus and menu focus return", () => {
+test("Layout owns drawer Escape/route-close and focus return; Sidebar focuses close button on open", () => {
   const sidebar = read("client/src/components/Sidebar.tsx");
   const layout = read("client/src/components/Layout.tsx");
 
-  assert.match(sidebar, /if \(!mobileOpen \|\| !isDrawer\) return;/);
-  assert.match(sidebar, /if \(e\.key === "Escape"\)/);
+  // Escape closes only the open mobile drawer (single owner, no desktop impact).
+  assert.match(layout, /if \(!drawerOpen\) return;/);
+  assert.match(layout, /if \(e\.key !== "Escape"\) return;/);
+  assert.match(layout, /closeMobileNav\(\)/);
+  assert.match(layout, /window\.addEventListener\("keydown", onKeyDown\)/);
+  assert.match(layout, /window\.removeEventListener\("keydown", onKeyDown\)/);
+
+  // Route changes dismiss an open drawer (safety net for nav links).
+  assert.match(layout, /prevLocationRef\.current === location/);
+  assert.match(layout, /setMobileNavOpen\(false\)/);
+
+  // Focus moves into the drawer on open and returns to menu trigger on close.
   assert.match(sidebar, /closeButtonRef\.current\?\.focus\(\)/);
   assert.match(layout, /requestAnimationFrame\(\(\) => menuButtonRef\.current\?\.focus\(\)\)/);
 });

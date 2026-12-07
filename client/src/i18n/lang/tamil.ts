@@ -29,7 +29,7 @@ export const tamil: Partial<Translations> = {
   therapistComingSoonDesc:
     "ஆதரவு உரையாடல் தற்போது உருவாக்கத்தில் உள்ளது. அதிகாரப்பூர்வ வெளியீட்டிற்கு முன் TalkEasy ஐப் பாதுகாப்பாகவும் நம்பகமாகவும் பயனுள்ளதாகவும் மாற்ற நாங்கள் பணியாற்றுகிறோம்.",
   therapistNextVersion: "அடுத்த TalkEasy பதிப்பில் ஆதரவு உரையாடல் கிடைக்கும்.",
-  landingHeroTitle: "TalkEasy AI",
+  landingHeroTitle: "TalkEasy",
   landingHeroSubtitle: "உங்கள் உணர்வு நலனுக்கான அமைதியான, தனிப்பட்ட இடம்.",
   landingHeroDesc:
     "மனநிலையைக் கண்காணியுங்கள், சிந்தனைகளை எழுதுங்கள், பழக்கங்களை வளர்த்துக்கொள்ளுங்கள், உணர்வு வடிவங்களைக் கண்டறியுங்கள், மனித ஆதரவைக் கண்டறியுங்கள் — அனைத்தும் ஒரே பாதுகாப்பான அனுபவத்தில்.",
@@ -93,7 +93,7 @@ export const tamil: Partial<Translations> = {
   journalTagsLabel: "குறிச்சொற்கள் (காற்புள்ளியால் பிரிக்கவும்)",
   saveJournal: "நாள்குறிப்பைச் சேமிக்கவும்",
   chatTitle: "ஆதரவு உரையாடல்",
-  chatSubtitle: "TalkEasy AI · Ollama மூலம் உள்ளூரில் இயங்குகிறது",
+  chatSubtitle: "TalkEasy · Ollama மூலம் உள்ளூரில் இயங்குகிறது",
   typeMessagePlaceholder: "உங்கள் செய்தியை இங்கே எழுதுங்கள்...",
   send: "அனுப்பு",
   teleManasNotice: "இந்த அம்சம் தற்போது உருவாக்கத்தில் உள்ளது; அடுத்த TalkEasy பதிப்பில் கிடைக்கும்.",
@@ -146,7 +146,7 @@ export const tamil: Partial<Translations> = {
   completionRate: "நிறைவு விகிதம்",
   moodLabel: "மனநிலை",
   startSupportiveConversation: "ஆதரவான உரையாடலைத் தொடங்கவும்",
-  supportChatDescription: "சிந்தனைகளைச் சிந்திக்கவும் ஒழுங்குபடுத்தவும் உதவும் ஆதரவு உரையாடலை TalkEasy AI வழங்குகிறது.",
+  supportChatDescription: "சிந்தனைகளைச் சிந்திக்கவும் ஒழுங்குபடுத்தவும் உதவும் ஆதரவு உரையாடலை TalkEasy வழங்குகிறது.",
   updateEntryDesc: "உங்கள் நாள்குறிப்பைப் புதுப்பிக்கவும்",
   createEntryDesc: "புதிய நாள்குறிப்பை உருவாக்கவும்",
   entryTitlePlaceholder: "குறிப்பு தலைப்பு (விருப்பம்)",

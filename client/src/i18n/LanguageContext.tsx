@@ -1,5 +1,11 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { translations, LanguageCode, Translations } from "./translations";
+import React, { createContext, useCallback, useContext, useState, useEffect, useMemo, ReactNode } from "react";
+import {
+  baseTranslations,
+  isLanguageCode,
+  loadTranslations,
+  type LanguageCode,
+  type Translations,
+} from "./translations";
 import { useUser, useUpdateUser } from "@/hooks/use-user";
 
 interface LanguageContextType {
@@ -18,22 +24,42 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const [language, setLanguageState] = useState<LanguageCode>(() => {
     const saved = localStorage.getItem("talkeasy_lang");
-    if (saved && saved in translations) {
-      return saved as LanguageCode;
-    }
-    return "English";
+    return isLanguageCode(saved) ? saved : "English";
   });
+
+  // English is always available; other dictionaries arrive as their own chunk.
+  const [dictionary, setDictionary] = useState<Translations>(baseTranslations);
 
   // Synchronize language with logged in user profile when user data loads
   useEffect(() => {
-    if (user?.preferredLanguage && user.preferredLanguage in translations) {
-      const userLang = user.preferredLanguage as LanguageCode;
+    if (isLanguageCode(user?.preferredLanguage)) {
+      const userLang = user.preferredLanguage;
       if (userLang !== language) {
         setLanguageState(userLang);
         localStorage.setItem("talkeasy_lang", userLang);
       }
     }
   }, [user?.preferredLanguage]);
+
+  // Fetch the dictionary for the active language. Switching languages falls
+  // back to English immediately so the UI never shows the previous language
+  // while the new chunk downloads.
+  useEffect(() => {
+    if (language === "English") {
+      setDictionary(baseTranslations);
+      return;
+    }
+
+    let cancelled = false;
+    setDictionary(baseTranslations);
+    loadTranslations(language).then((dict) => {
+      if (!cancelled) setDictionary(dict);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [language]);
 
   // Manage RTL/LTR document direction when language changes
   useEffect(() => {
@@ -48,35 +74,43 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, [language]);
 
-  const setLanguage = (lang: LanguageCode) => {
-    setLanguageState(lang);
-    localStorage.setItem("talkeasy_lang", lang);
+  const setLanguage = useCallback(
+    (lang: LanguageCode) => {
+      setLanguageState(lang);
+      localStorage.setItem("talkeasy_lang", lang);
 
-    // Save preference to database if user is logged in
-    if (user) {
-      updateUser({ preferredLanguage: lang });
-    }
-  };
+      // Save preference to database if user is logged in
+      if (user) {
+        updateUser({ preferredLanguage: lang });
+      }
+    },
+    [user, updateUser],
+  );
 
-  const t = (key: keyof Translations, params?: Record<string, string | number>): string => {
-    const dict = translations[language] || translations.English;
-    let val = dict[key] || translations.English[key] || String(key);
-    if (params) {
-      Object.entries(params).forEach(([k, v]) => {
-        val = val.replace(`{${k}}`, String(v));
-      });
-    }
-    return val;
-  };
+  // Stable identity so consumers that memoise on `t` (e.g. the sidebar's
+  // navigation tree) are not rebuilt on every render.
+  const t = useCallback(
+    (key: keyof Translations, params?: Record<string, string | number>): string => {
+      let val = dictionary[key] || baseTranslations[key] || String(key);
+      if (params) {
+        Object.entries(params).forEach(([k, v]) => {
+          val = val.replace(`{${k}}`, String(v));
+        });
+      }
+      return val;
+    },
+    [dictionary],
+  );
 
-  const dir = language === "Urdu" ? "rtl" : "ltr";
+  const dir: "ltr" | "rtl" = language === "Urdu" ? "rtl" : "ltr";
   const isRTL = language === "Urdu";
 
-  return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, dir, isRTL }}>
-      {children}
-    </LanguageContext.Provider>
+  const value = useMemo(
+    () => ({ language, setLanguage, t, dir, isRTL }),
+    [language, setLanguage, t, dir, isRTL],
   );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
 export function useTranslation() {

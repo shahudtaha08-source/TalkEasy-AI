@@ -1,4 +1,5 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "wouter";
 import { Sidebar } from "./Sidebar";
 import { useUser } from "@/hooks/use-user";
 import { useIsDrawer } from "@/hooks/use-mobile";
@@ -24,6 +25,8 @@ export function Layout({ children }: { children: ReactNode }) {
   });
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const [location] = useLocation();
+  const prevLocationRef = useRef(location);
   const isDrawer = useIsDrawer();
   const drawerOpen = mobileNavOpen && isDrawer;
   const backgroundInertProps: any = drawerOpen ? { inert: "" } : {};
@@ -51,6 +54,31 @@ export function Layout({ children }: { children: ReactNode }) {
     }
   }, [isDrawer, mobileNavOpen]);
 
+  // Safety net: close the mobile drawer whenever the route changes. Link clicks
+  // also call onCloseMobile(), but this guarantees dismissal even if a nav
+  // handler is missed or fires in an unexpected order.
+  useEffect(() => {
+    if (prevLocationRef.current === location) return;
+    prevLocationRef.current = location;
+    if (mobileNavOpen) {
+      setMobileNavOpen(false);
+      requestAnimationFrame(() => menuButtonRef.current?.focus());
+    }
+  }, [location, mobileNavOpen]);
+
+  // Close the mobile drawer on Escape. Scoped to the open drawer only so the
+  // desktop sidebar is never affected.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      closeMobileNav();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen, closeMobileNav]);
+
   // Age-adaptive UX
   const getAgeGroupSettings = () => {
     const ageGroup = user?.ageGroup || '';
@@ -70,7 +98,7 @@ export function Layout({ children }: { children: ReactNode }) {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-10 h-10 animate-spin text-teal-600" />
+        <Loader2 className="w-10 h-10 animate-spin text-primary" />
       </div>
     );
   }
@@ -101,7 +129,7 @@ export function Layout({ children }: { children: ReactNode }) {
           aria-label={t("openMenu")}
           aria-expanded={mobileNavOpen}
           aria-controls="app-sidebar"
-          className="inline-flex items-center justify-center h-11 w-11 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+          className="inline-flex items-center justify-center h-11 w-11 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Menu className="w-6 h-6" aria-hidden="true" />
         </button>

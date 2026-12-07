@@ -222,7 +222,7 @@ export default function ReportLibrary() {
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">Report Library</h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Reports are generated separately for TalkEasy AI (personal wellness) and TalkEasy Wearable (device health).
+            Reports are generated separately for TalkEasy (personal wellness) and TalkEasy Wearable (device health).
           </p>
         </div>
 

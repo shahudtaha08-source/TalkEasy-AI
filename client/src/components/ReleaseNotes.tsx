@@ -22,7 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useReleaseNotes } from "@/hooks/use-release-notes";
+import { useReleaseNotes, APP_VERSION } from "@/hooks/use-release-notes";
 import { RELEASE_NOTES, type ReleaseNotesEntry } from "@/lib/release-notes";
 import { useTranslation } from "@/i18n/LanguageContext";
 import { useLocation } from "wouter";
@@ -61,9 +61,9 @@ export function ReleaseNotes({ full = false }: ReleaseNotesProps) {
       {/* Non-blocking announcement banner (shown once per new release). */}
       {!full && shouldShowAnnouncement && latest && (
         <div className="bottom-safe-banner fixed left-4 right-4 z-50 sm:left-auto sm:right-6 sm:w-80 lg:w-96">
-          <div className="bg-card border border-background rounded-2xl p-4 shadow-lg shadow-teal-900/10 flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2 duration-500 sm:flex-row sm:items-start">
+          <div className="bg-card border border-background rounded-2xl p-4 shadow-lg shadow-primary/10 flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2 duration-500 sm:flex-row sm:items-start">
             <div className="flex items-start gap-3">
-              <Rocket className="w-5 h-5 text-teal-600 flex-shrink-0 mt-0.5" />
+              <Rocket className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
               <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   {t("whatsNewTitle", { version: latest.version })}
@@ -112,7 +112,7 @@ export function ReleaseNotes({ full = false }: ReleaseNotesProps) {
             {RELEASE_NOTES.map((entry: ReleaseNotesEntry) => (
               <section key={entry.version} className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-teal-600" />
+                  <Trophy className="w-4 h-4 text-primary" />
                   <span className="text-sm font-semibold text-slate-900 dark:text-white">
                     TalkEasy {entry.version}
                   </span>
@@ -145,7 +145,7 @@ export function ReleaseNotes({ full = false }: ReleaseNotesProps) {
 
       {full && (
         <p className="text-xs text-center text-muted-foreground mt-4">
-          {t("appVersionLabel", { version: "6.4.0" })}
+          {t("appVersionLabel", { version: APP_VERSION })}
         </p>
       )}
     </div>

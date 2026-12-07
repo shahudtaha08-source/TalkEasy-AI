@@ -29,7 +29,7 @@ export const marathi: Partial<Translations> = {
   therapistComingSoonDesc:
     "सपोर्ट चॅट सध्या विकासाखातील आहे. अधिकृत प्रकाशनापूर्वी आम्ही TalkEasy सुरक्षित, विश्वसनीय आणि उपयुक्त बनवण्यावर काम करत आहोत.",
   therapistNextVersion: "सपोर्ट चॅट पुढील TalkEasy आवृत्तीत उपलब्ध असेल.",
-  landingHeroTitle: "TalkEasy AI",
+  landingHeroTitle: "TalkEasy",
   landingHeroSubtitle: "तुमच्या भावनिक आरोग्यासाठी एक शांत, वैयक्तिक जागा.",
   landingHeroDesc:
     "मूड नोंदवा, वहीत लिहा, सवया निर्माण करा, स्वतःचे भावनिक नमुने ओळखा आणि मानवी मदत मिळवा — सगळे एकाच सुरक्षित अनुभवात.",
@@ -93,7 +93,7 @@ export const marathi: Partial<Translations> = {
   journalTagsLabel: "टॅग (स्वागतचिन्हांनी वेगळे करा)",
   saveJournal: "वही जतन करा",
   chatTitle: "सपोर्ट चॅट",
-  chatSubtitle: "TalkEasy AI · स्थानिकरित्या Ollama द्वारे चालवलेले",
+  chatSubtitle: "TalkEasy · स्थानिकरित्या Ollama द्वारे चालवलेले",
   typeMessagePlaceholder: "तुमचा संदेश लिहा...",
   send: "पाठवा",
   teleManasNotice:
@@ -148,7 +148,7 @@ export const marathi: Partial<Translations> = {
   moodLabel: "मूड",
   startSupportiveConversation: "आधारदायी संभाषण सुरू करा",
   supportChatDescription:
-    "TalkEasy AI तुम्हाला विचार करण्यात आणि तुमच्या विचारांची व्यवस्था करण्यात मदत करण्यासाठी आधारदायी संभाषण देते.",
+    "TalkEasy तुम्हाला विचार करण्यात आणि तुमच्या विचारांची व्यवस्था करण्यात मदत करण्यासाठी आधारदायी संभाषण देते.",
   updateEntryDesc: "तुमची वही नोंद अद्ययावत करा",
   createEntryDesc: "नवीन वही नोंद तयार करा",
   entryTitlePlaceholder: "नोंदेचे शीर्षक (पर्यायी)",

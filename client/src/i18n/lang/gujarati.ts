@@ -29,7 +29,7 @@ export const gujarati: Partial<Translations> = {
   therapistComingSoonDesc:
     "સપોર્ટ ચેટ હાલ વિકાસ હેઠળ છે. અધિકૃત લૉન્ચ પહેલાં અમે TalkEasy ને સુરક્ષિત, ભરોસાપાત્ર અને અર્થપૂર્ણ બનાવી રહ્યા છીએ.",
   therapistNextVersion: "સપોર્ટ ચેટ આગામી TalkEasy આવૃત્તિમાં ઉપલબ્ધ થશે.",
-  landingHeroTitle: "TalkEasy AI",
+  landingHeroTitle: "TalkEasy",
   landingHeroSubtitle: "તમારી ભાવનાત્મક સુખાકારી માટે એક શાંત, વ્યક્તિગત જગ્યા.",
   landingHeroDesc:
     "મૂડ ટ્રેક કરો, ડાયરીમાં લખો, ટેવો બનાવો, પોતાની ભાવનાત્મક રીતઓ સમજો અને માનવીય મદદ મેળવો — બધું એક જ સુરક્ષિત અનુભવમાં.",
@@ -93,7 +93,7 @@ export const gujarati: Partial<Translations> = {
   journalTagsLabel: "ટૅગ (અલ્પવિરામથી અલગ)",
   saveJournal: "ડાયરી સાચવો",
   chatTitle: "સપોર્ટ ચેટ",
-  chatSubtitle: "TalkEasy AI · સ્થાનિક રીતે Ollama દ્વારા સંચાલિત",
+  chatSubtitle: "TalkEasy · સ્થાનિક રીતે Ollama દ્વારા સંચાલિત",
   typeMessagePlaceholder: "તમારો સંદેશ લખો...",
   send: "મોકલો",
   teleManasNotice:
@@ -148,7 +148,7 @@ export const gujarati: Partial<Translations> = {
   moodLabel: "મૂડ",
   startSupportiveConversation: "સહાયક વાતચીત શરૂ કરો",
   supportChatDescription:
-    "TalkEasy AI તમને વિચારવા અને વિચારો ગોઠવવામાં મદદ કરવા સહાયક વાતચીત આપે છે.",
+    "TalkEasy તમને વિચારવા અને વિચારો ગોઠવવામાં મદદ કરવા સહાયક વાતચીત આપે છે.",
   updateEntryDesc: "તમારી ડાયરી નોંધ અપડેટ કરો",
   createEntryDesc: "નવી ડાયરી નોંધ બનાવો",
   entryTitlePlaceholder: "નોંધનું શીર્ષક (વૈકલ્પિક)",

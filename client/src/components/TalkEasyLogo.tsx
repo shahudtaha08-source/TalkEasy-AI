@@ -16,7 +16,7 @@ export function TalkEasyLogo({ className = "", size = 36, showText = true }: Tal
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className="flex-shrink-0"
-        aria-label="TalkEasy AI logo"
+        aria-label="TalkEasy logo"
       >
         <defs>
           <linearGradient id="teGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -42,9 +42,8 @@ export function TalkEasyLogo({ className = "", size = 36, showText = true }: Tal
       {showText && (
         <div className="leading-tight">
           <div className="font-display font-bold tracking-tight text-slate-900 dark:text-white" style={{ fontSize: `${size * 0.65}px` }}>
-            Talk<span className="text-indigo-600 dark:text-indigo-400">Easy</span><span className="text-teal-600 dark:text-teal-400"> AI</span>
+            Talk<span className="text-indigo-600 dark:text-indigo-400">Easy</span>
           </div>
-          <div className="text-[9px] uppercase tracking-[0.18em] font-bold text-muted-foreground">By Taha Shahud</div>
         </div>
       )}
     </div>

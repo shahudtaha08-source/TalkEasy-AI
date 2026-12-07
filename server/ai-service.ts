@@ -7,44 +7,59 @@ interface AIModelConfig {
   timeout: number;
 }
 
+// Both the health check and the model-availability check read the same
+// `/api/tags` payload, so a single probe serves both. Results are reused for a
+// short window: the chat route asks both questions on every message.
+const HEALTH_PROBE_TTL_MS = 15_000;
+
 export class AIService {
   private config: AIModelConfig;
   private available: boolean = false;
+  private probe: { at: number; healthy: boolean; hasModel: boolean } | null = null;
 
   constructor(config: AIModelConfig) {
     this.config = config;
   }
 
-  async checkHealth(): Promise<boolean> {
+  private async probeModels(): Promise<{ at: number; healthy: boolean; hasModel: boolean }> {
+    const now = Date.now();
+    if (this.probe && now - this.probe.at < HEALTH_PROBE_TTL_MS) {
+      return this.probe;
+    }
+
     try {
       const response = await fetch(`${this.config.baseUrl}/api/tags`, {
         method: 'GET',
         signal: AbortSignal.timeout(5000),
       });
+
+      let hasModel = false;
+      if (response.ok) {
+        try {
+          const data = await response.json();
+          const models = data?.models || [];
+          hasModel = models.some((m: any) => m?.name === this.config.model);
+        } catch {
+          hasModel = false;
+        }
+      }
+
       this.available = response.ok;
-      return this.available;
+      this.probe = { at: now, healthy: response.ok, hasModel };
+      return this.probe;
     } catch (error) {
       this.available = false;
-      return false;
+      this.probe = { at: now, healthy: false, hasModel: false };
+      return this.probe;
     }
   }
 
+  async checkHealth(): Promise<boolean> {
+    return (await this.probeModels()).healthy;
+  }
+
   async checkModelAvailability(): Promise<boolean> {
-    if (!this.available) return false;
-    
-    try {
-      const response = await fetch(`${this.config.baseUrl}/api/tags`, {
-        method: 'GET',
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!response.ok) return false;
-      
-      const data = await response.json();
-      const models = data.models || [];
-      return models.some((m: any) => m.name === this.config.model);
-    } catch (error) {
-      return false;
-    }
+    return (await this.probeModels()).hasModel;
   }
 
   async generateResponse(

@@ -27,6 +27,30 @@ export interface ReleaseNotesEntry {
 
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
   {
+    version: "6.6.0",
+    date: "2026-12-07",
+    title: "What's New in TalkEasy 6.6?",
+    sections: [
+      {
+        title: "Improvements",
+        items: [
+          "Dashboard navigation now opens the Dashboard page reliably from both mobile and desktop navigation.",
+          "Trackers now use an expandable submenu so each tracker can be opened directly from the sidebar.",
+          "Product branding updated to TalkEasy across the app experience.",
+          "Current app version references updated to 6.6.0.",
+        ],
+      },
+      {
+        title: "Performance",
+        items: [
+          "Route-level code splitting and lazy loading reduce the initial app download.",
+          "Vendor chunks and static asset caching improve repeat-visit loading.",
+          "Language packs load on demand while English remains immediately available.",
+        ],
+      },
+    ],
+  },
+  {
     version: "6.5.0",
     date: "2026-11-03",
     title: "What's New in TalkEasy 6.5?",

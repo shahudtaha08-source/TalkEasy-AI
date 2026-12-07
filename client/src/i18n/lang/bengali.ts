@@ -29,7 +29,7 @@ export const bengali: Partial<Translations> = {
   therapistComingSoonDesc:
     "সাপোর্ট চ্যাট বর্তমানে উন্নয়নের পর্যায়ে। আনুষ্ঠানিক চালুর আগে আমরা TalkEasy-কে নিরাপদ, নির্ভরযোগ্য ও অর্থবহ করে তুলছি।",
   therapistNextVersion: "সাপোর্ট চ্যাট পরবর্তী TalkEasy সংস্করণে পাওয়া যাবে।",
-  landingHeroTitle: "TalkEasy AI",
+  landingHeroTitle: "TalkEasy",
   landingHeroSubtitle: "আপনার আবেগিক সুস্থতার জন্য একটি শান্ত, ব্যক্তিগত জায়গা।",
   landingHeroDesc:
     "মুড ট্র্যাক করুন, ডায়েরিতে লিখুন, অভ্যাস গড়ুন, নিজের আবেগিক ধরণ বুঝুন এবং মানুষের সহায়তা নিন — সব একটি নিরাপদ অভিজ্ঞতায়।",
@@ -93,7 +93,7 @@ export const bengali: Partial<Translations> = {
   journalTagsLabel: "ট্যাগ (কমা দিয়ে আলাদা)",
   saveJournal: "ডায়েরি সংরক্ষণ করুন",
   chatTitle: "সাপোর্ট চ্যাট",
-  chatSubtitle: "TalkEasy AI · স্থানীয়ভাবে Ollama দ্বারা চালিত",
+  chatSubtitle: "TalkEasy · স্থানীয়ভাবে Ollama দ্বারা চালিত",
   typeMessagePlaceholder: "আপনার বার্তা লিখুন...",
   send: "পাঠান",
   teleManasNotice:
@@ -148,7 +148,7 @@ export const bengali: Partial<Translations> = {
   moodLabel: "মুড",
   startSupportiveConversation: "সহায়ক কথোপকথন শুরু করুন",
   supportChatDescription:
-    "TalkEasy AI আপনার চিন্তা ভাবতে ও সাজাতে সহায়তা করার জন্য সহায়ক কথোপকথন দেয়।",
+    "TalkEasy আপনার চিন্তা ভাবতে ও সাজাতে সহায়তা করার জন্য সহায়ক কথোপকথন দেয়।",
   updateEntryDesc: "আপনার ডায়েরি এন্ট্রি হালনাগাদ করুন",
   createEntryDesc: "নতুন ডায়েরি এন্ট্রি তৈরি করুন",
   entryTitlePlaceholder: "এন্ট্রির শিরোনাম (ঐচ্ছিক)",

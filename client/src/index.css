@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap');
+/* Brand fonts (DM Sans + Outfit) are preconnected and loaded from
+   client/index.html so the browser can fetch them in parallel with this
+   stylesheet instead of chaining a blocking @import. */
 
 @tailwind base;
 @tailwind components;
@@ -277,15 +279,15 @@
 /* Custom Utilities for Premium Feel */
 @layer utilities {
   .glass-card {
-    @apply bg-card/70 dark:bg-card/70 backdrop-blur-xl border border-border/40 shadow-lg shadow-teal-900/5;
+    @apply bg-card/70 dark:bg-card/70 backdrop-blur-xl border border-border/40 shadow-lg shadow-primary/5;
   }
   
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-teal-600 to-blue-600 dark:from-teal-400 dark:to-blue-400;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary/70;
   }
 
   .hover-lift {
-    @apply transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:shadow-teal-900/10;
+    @apply transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10;
   }
 
   /* ─── v6.5-D · Dynamic viewport & safe-area utilities ─────────────────── */

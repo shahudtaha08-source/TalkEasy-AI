@@ -42,7 +42,7 @@ test("Sidebar close and navigation rows have 44px targets", () => {
   const sidebar = read("client/src/components/Sidebar.tsx");
 
   assert.match(sidebar, /inline-flex items-center justify-center h-11 w-11 -mr-1 rounded-lg/);
-  assert.match(sidebar, /px-3\.5 py-2\.5 text-sm rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 min-h-\[44px\]/);
+  assert.match(sidebar, /px-3\.5 py-2\.5 text-sm rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-\[44px\]/);
   assert.match(sidebar, /inline-flex min-h-\[44px\] min-w-\[44px\] items-center justify-center rounded-md/);
 });
 

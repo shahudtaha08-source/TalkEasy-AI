@@ -29,7 +29,7 @@ export const urdu: Partial<Translations> = {
   therapistComingSoonDesc:
     "سپورٹ چیٹ فی الحال تیاری کے مرحلے پر ہے۔ سرکاری اشاعت سے پہلے ہم TalkEasy کو محفوظ، قابلِ اعتماد اور بامعنی بنا رہے ہیں۔",
   therapistNextVersion: "سپورٹ چیٹ اگلے TalkEasy ورژن میں دستیاب ہوگی۔",
-  landingHeroTitle: "TalkEasy AI",
+  landingHeroTitle: "TalkEasy",
   landingHeroSubtitle: "آپ کی جذباتی صحت کے لیے ایک پرسکون، ذاتی جگہ۔",
   landingHeroDesc:
     "موڈ ٹریک کریں، ڈائری لکھیں، عادتیں بنائیں، اپنے جذباتی پیٹرن سمجھیں اور انسانوں سے مدد لیں — سب ایک ہی محفوظ جگہ پر۔",
@@ -93,7 +93,7 @@ export const urdu: Partial<Translations> = {
   journalTagsLabel: "ٹیگ (کوما سے الگ کریں)",
   saveJournal: "ڈائری محفوظ کریں",
   chatTitle: "سپورٹ چیٹ",
-  chatSubtitle: "TalkEasy AI · مقامی طور پر Ollama سے چلتی ہے",
+  chatSubtitle: "TalkEasy · مقامی طور پر Ollama سے چلتی ہے",
   typeMessagePlaceholder: "اپنا پیغام لکھیں...",
   send: "بھیجیں",
   teleManasNotice:
@@ -148,7 +148,7 @@ export const urdu: Partial<Translations> = {
   moodLabel: "موڈ",
   startSupportiveConversation: "تعاونی گفتگو شروع کریں",
   supportChatDescription:
-    "TalkEasy AI آپ کی مدد کے لیے گفتگو کرتا ہے تاکہ آپ اپنے خیالات کو سمجھ اور منظم سکیں۔",
+    "TalkEasy آپ کی مدد کے لیے گفتگو کرتا ہے تاکہ آپ اپنے خیالات کو سمجھ اور منظم سکیں۔",
   updateEntryDesc: "اپنی ڈائری اندراج اپ ڈیٹ کریں",
   createEntryDesc: "نیا ڈائری اندراج بنائیں",
   entryTitlePlaceholder: "اندراج کا عنوان (اختیاری)",
