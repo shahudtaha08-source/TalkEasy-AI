@@ -108,7 +108,7 @@ export function GlobalSearch() {
                   onSelect={() => select(entry.route)}
                   className="gap-3 py-2.5"
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-teal-600" />
+                  <Icon className="h-4 w-4 shrink-0 text-primary" />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium truncate">{title}</p>
                     <p className="text-xs text-muted-foreground truncate">{desc}</p>

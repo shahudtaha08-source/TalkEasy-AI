@@ -403,6 +403,10 @@ export const english: Translations = {
   locationDenied: "Location access was declined — choose your state and city instead.",
   locationHint: "Allow location to prioritise support near you.",
   locationPrivacyNote: "Only your approximate region is used to sort results. Your precise location is never stored.",
+  emergencyOutsideIndia:
+    "Outside India? Contact your local emergency services or a local crisis line. The helplines above are specific to India.",
+  providerDataNotice:
+    "Listings are examples and may be incomplete or out of date. Confirm details directly with the provider before relying on them.",
 
   /* ── Dashboard & mood check-in ── */
   dashNoMoodYet: "No mood logged yet today.",
@@ -572,6 +576,7 @@ export const english: Translations = {
   sampleCount: "{n} samples",
   missingDataLabel: "Missing data",
   noDataYet: "No data recorded yet",
+  couldNotLoad: "Couldn't load this data. Try again later.",
   insufficientDataTitle: "Not enough data yet",
   insufficientDataBody: "Keep logging for a few days and insights will appear here.",
   premiumRequiredTitle: "Premium required",

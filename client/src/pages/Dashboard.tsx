@@ -3,6 +3,8 @@ import { useMoods } from "@/hooks/use-moods";
 import { useHabits } from "@/hooks/use-habits";
 import { useJournals } from "@/hooks/use-journals";
 import { useEmotionalHistory } from "@/hooks/use-history";
+import { useSleep } from "@/hooks/use-sleep";
+import { useWater } from "@/hooks/use-water";
 import {
   useUserPreferences,
   useUpdateUserPreferences,
@@ -13,7 +15,7 @@ import { format } from "date-fns";
 import {
   Smile, MessageCircle, ArrowRight, Activity, Calendar, BookOpen,
   TrendingUp, Heart, HeartPulse, BookMarked, AlertCircle, Frown,
-  Meh, Angry, Sun, Lightbulb
+  Meh, Angry, Sun, Lightbulb, Moon, Droplet
 } from "lucide-react";
 import { Link } from "wouter";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
@@ -83,7 +85,7 @@ const MOOD_ICONS: Record<string, { icon: typeof Smile; color: string }> = {
 export default function Dashboard() {
   const { t } = useTranslation();
   const { data: user } = useUser();
-  const { data: moods = [] } = useMoods();
+  const { data: moods = [], isLoading: moodsLoading, isError: moodsError } = useMoods();
   const { data: journals = [] } = useJournals();
   const { data: history = [] } = useEmotionalHistory();
   const queryClient = useQueryClient();
@@ -96,6 +98,8 @@ export default function Dashboard() {
   const { toast } = useToast();
   const todayStr = format(new Date(), "yyyy-MM-dd");
   const { data: habits = [] } = useHabits(todayStr);
+  const { data: sleepEntries = [], isLoading: sleepLoading, isError: sleepError } = useSleep();
+  const { data: waterEntries = [], isLoading: waterLoading, isError: waterError } = useWater();
 
   const todayMood = moods?.find((m: any) => m.date === todayStr);
   const completedHabits = habits?.filter((h: any) => h.completed).length ?? 0;
@@ -103,6 +107,35 @@ export default function Dashboard() {
   const recentJournal = journals?.[0];
   const insights = usePatternInsights(moods, habits, journals);
   const recentHistory = history?.slice(0, 3) ?? [];
+
+  const latestSleep = useMemo(() => {
+    const entries = (sleepEntries as any[]) ?? [];
+    return [...entries].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  }, [sleepEntries]);
+
+  const todayWaterMl = useMemo(
+    () =>
+      ((waterEntries as any[]) ?? [])
+        .filter((entry) => entry.date === todayStr)
+        .reduce((sum, entry) => sum + Number(entry.amountMl || 0), 0),
+    [waterEntries, todayStr],
+  );
+
+  const last30MoodSummary = useMemo(() => {
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const recent = ((moods as any[]) ?? []).filter((entry) => {
+      const time = new Date(`${entry.date}T00:00:00`).getTime();
+      return Number.isFinite(time) && time >= cutoff;
+    });
+    const counts = new Map<string, number>();
+    for (const entry of recent) {
+      const mood = String(entry.mood || "").toLowerCase();
+      if (!mood) continue;
+      counts.set(mood, (counts.get(mood) || 0) + 1);
+    }
+    const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0];
+    return { count: recent.length, topMood: top?.[0] ?? null, topCount: top?.[1] ?? 0 };
+  }, [moods]);
 
   const greetingKey = () => {
     const hour = new Date().getHours();
@@ -284,7 +317,11 @@ export default function Dashboard() {
                 <Heart className="w-4 h-4 text-rose-500" />
               </div>
             </div>
-            {todayMood ? (
+            {moodsLoading ? (
+              <p role="status" className="text-sm text-muted-foreground">{t("loading")}</p>
+            ) : moodsError ? (
+              <p role="alert" className="text-sm text-muted-foreground">{t("couldNotLoad")}</p>
+            ) : todayMood ? (
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <MoodIcon className={`w-6 h-6 ${moodColor}`} />
@@ -475,6 +512,100 @@ export default function Dashboard() {
             </div>
           </div>
         ) : null;
+      case "sleep-summary":
+        return (
+          <div className="glass-card rounded-3xl p-6 hover-lift">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-base flex items-center gap-2">
+                <Moon className="w-4 h-4 text-indigo-500" /> {t("navSleepTracker")}
+              </h3>
+              <Link href="/sleep" className="text-xs text-primary font-medium hover:underline">{t("viewAll")}</Link>
+            </div>
+            {sleepLoading ? (
+              <p role="status" className="text-sm text-muted-foreground">{t("loading")}</p>
+            ) : sleepError ? (
+              <p role="alert" className="text-sm text-muted-foreground">{t("couldNotLoad")}</p>
+            ) : latestSleep ? (
+              <div>
+                <p className="text-3xl font-display font-bold text-slate-900 dark:text-white">
+                  {Number(latestSleep.totalSleep || 0).toFixed(1)}
+                  <span className="text-base font-medium text-muted-foreground ml-1">h</span>
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {format(new Date(`${latestSleep.date}T00:00:00`), "MMM d")}
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("noDataYet")}</p>
+            )}
+          </div>
+        );
+      case "water-summary": {
+        const targetMl = 2500;
+        const pct = Math.min(100, Math.round((todayWaterMl / targetMl) * 100));
+        return (
+          <div className="glass-card rounded-3xl p-6 hover-lift">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-base flex items-center gap-2">
+                <Droplet className="w-4 h-4 text-blue-500" /> {t("navWaterIntake")}
+              </h3>
+              <Link href="/water" className="text-xs text-primary font-medium hover:underline">{t("viewAll")}</Link>
+            </div>
+            {waterLoading ? (
+              <p role="status" className="text-sm text-muted-foreground">{t("loading")}</p>
+            ) : waterError ? (
+              <p role="alert" className="text-sm text-muted-foreground">{t("couldNotLoad")}</p>
+            ) : (
+              <>
+                <p className="text-3xl font-display font-bold text-slate-900 dark:text-white">
+                  {(todayWaterMl / 1000).toFixed(1)}
+                  <span className="text-base font-medium text-muted-foreground ml-1">L</span>
+                </p>
+                <div
+                  className="mt-3 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"
+                  role="progressbar"
+                  aria-valuenow={pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={t("navWaterIntake")}
+                >
+                  <div className="h-full rounded-full bg-blue-500 transition-all" style={{ width: `${pct}%` }} />
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">{pct}% · {t("today")}</p>
+              </>
+            )}
+          </div>
+        );
+      }
+      case "mood-trend-30":
+        return (
+          <div className="glass-card rounded-3xl p-6 hover-lift">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-base flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-emerald-500" /> {t("moodTracker")} · {t("trend30")}
+              </h3>
+              <Link href="/trends-30" className="text-xs text-primary font-medium hover:underline">{t("viewAll")}</Link>
+            </div>
+            {moodsLoading ? (
+              <p role="status" className="text-sm text-muted-foreground">{t("loading")}</p>
+            ) : moodsError ? (
+              <p role="alert" className="text-sm text-muted-foreground">{t("couldNotLoad")}</p>
+            ) : last30MoodSummary.count > 0 ? (
+              <div>
+                <p className="text-3xl font-display font-bold text-slate-900 dark:text-white">
+                  {last30MoodSummary.count}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {last30MoodSummary.topMood
+                    ? `${last30MoodSummary.topMood} · ${last30MoodSummary.topCount}×`
+                    : t("noDataYet")}
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("noDataYet")}</p>
+            )}
+          </div>
+        );
       default:
         return null;
     }
@@ -519,7 +650,7 @@ export default function Dashboard() {
           if (!isWidgetVisible(layout, widgetId)) return null;
           const isWide = widgetId === "chat-cta" || widgetId === "recent-timeline";
           return (
-            <div key={widgetId} className={isWide ? "md:col-span-2" : ""}>
+            <div key={widgetId} className={isWide ? "md:col-span-2" : ""} data-testid={`dashboard-widget-${widgetId}`}>
               {renderWidget(widgetId)}
             </div>
           );

@@ -27,6 +27,9 @@ const WIDGET_LABELS: Record<DashboardWidgetId, string> = {
   "pattern-insights": "Pattern Insights",
   "quick-actions": "Quick Actions",
   "recent-timeline": "Recent Activity",
+  "sleep-summary": "Sleep Summary",
+  "water-summary": "Water Summary",
+  "mood-trend-30": "30-Day Mood Trend",
 };
 
 interface DashboardCustomizerProps {
@@ -71,7 +74,7 @@ export function DashboardCustomizer({ layout, onLayoutChange }: DashboardCustomi
     <div className="relative">
       <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
         <PopoverPrimitive.Trigger asChild>
-          <Button variant="outline" size="sm" aria-expanded={open} aria-controls={panelId} aria-haspopup="dialog">
+          <Button type="button" variant="outline" size="sm" aria-expanded={open} aria-controls={panelId} aria-haspopup="dialog">
             <Settings className="w-4 h-4 mr-2" /> Customize Dashboard
           </Button>
         </PopoverPrimitive.Trigger>
@@ -88,7 +91,7 @@ export function DashboardCustomizer({ layout, onLayoutChange }: DashboardCustomi
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">Dashboard Widgets</h3>
-          <button onClick={handleReset} className="min-h-[44px] min-w-[44px] flex items-center justify-center text-xs text-teal-600 hover:underline gap-1 rounded-lg hover:bg-muted/50 transition-colors">
+          <button type="button" onClick={handleReset} className="min-h-[44px] min-w-[44px] flex items-center justify-center text-xs text-primary hover:underline gap-1 rounded-lg hover:bg-muted/50 transition-colors">
             <RotateCcw className="w-3 h-3" /> Reset
           </button>
         </div>
@@ -99,7 +102,7 @@ export function DashboardCustomizer({ layout, onLayoutChange }: DashboardCustomi
             return (
               <div key={id} className="flex items-center justify-between p-2 rounded-lg bg-muted/40 border border-border/50">
                 <div className="flex items-center gap-2">
-                  <button
+                  <button type="button"
                     onClick={() => handleToggle(id)}
                     className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/50 transition-colors"
                     aria-label={visible ? `Hide ${WIDGET_LABELS[id]}` : `Show ${WIDGET_LABELS[id]}`}
@@ -112,7 +115,7 @@ export function DashboardCustomizer({ layout, onLayoutChange }: DashboardCustomi
                 </div>
                 {visible && (
                   <div className="flex items-center gap-1">
-                    <button
+                    <button type="button"
                       onClick={() => handleMoveUp(id)}
                       disabled={idx === 0}
                       className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30 rounded-lg hover:bg-muted/50 transition-colors"
@@ -120,7 +123,7 @@ export function DashboardCustomizer({ layout, onLayoutChange }: DashboardCustomi
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
-                    <button
+                    <button type="button"
                       onClick={() => handleMoveDown(id)}
                       disabled={idx === layout.widgets.length - 1}
                       className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-30 rounded-lg hover:bg-muted/50 transition-colors"

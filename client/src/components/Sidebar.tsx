@@ -52,6 +52,10 @@ import {
   setSidebarDisclaimerDismissed,
   SIDEBAR_DISCLAIMER_RESET_EVENT,
 } from "@/lib/sidebar-disclaimer";
+import {
+  isCategoryExpanded as isCategoryExpandedState,
+  toggleCategoryExpansion,
+} from "@/lib/sidebar-expand";
 
 const LANGUAGES: LanguageCode[] = [
   "English", "Hindi", "Urdu", "Marathi", "Tamil", 
@@ -305,29 +309,19 @@ export function Sidebar({
   );
   const dashboardVisible = isSidebarItemVisible(sidebarConfig, "/dashboard");
 
-  const trackerCategory = visibleNavCategories.find((category) => category.id === "trackers");
-  const trackerActive = Boolean(
-    trackerCategory?.items.some((item) => isRouteActive(item.href)),
+  // Every category is independently collapsible. The default is open, and an
+  // explicit collapse is honoured even while one of that category's routes is
+  // active. Previously the Trackers parent refused to close on a tracker route,
+  // and clicking it on the collapsed rail expanded the whole sidebar instead of
+  // toggling the submenu. The pure transition lives in sidebar-expand.ts so it
+  // is covered by runtime state tests.
+  const isCategoryExpanded = useCallback(
+    (categoryId: string) => isCategoryExpandedState(expandedGroups, categoryId),
+    [expandedGroups],
   );
-  // A collapsed desktop rail has no room for labels, so its tracker submenu
-  // stays open (and icon-only) instead of hiding links behind a parent button.
-  const trackersExpanded = !collapsed || isDrawer
-    ? expandedGroups.trackers !== false || trackerActive
-    : true;
-
-  const toggleTrackers = () => {
-    if (collapsed && !isDrawer) {
-      // Expanding the rail reveals the parent label and submenu.
-      onToggleCollapse?.();
-      return;
-    }
-    setExpandedGroups((previous) => {
-      const isOpen = previous.trackers !== false;
-      // Keep the parent open while one of its tracker pages is active.
-      if (trackerActive && isOpen) return previous;
-      return { ...previous, trackers: !isOpen };
-    });
-  };
+  const toggleCategory = useCallback((categoryId: string) => {
+    setExpandedGroups((previous) => toggleCategoryExpansion(previous, categoryId));
+  }, []);
 
   const CollapseIcon = collapsed
     ? (isRTL ? ChevronsLeft : ChevronsRight)
@@ -501,73 +495,82 @@ export function Sidebar({
           )}
 
           {visibleNavCategories.map((category) => {
-            if (category.expandable && category.items.length > 0) {
-              const isExpanded = category.id === "trackers" ? trackersExpanded : true;
-              const isActive = category.id === "trackers" ? trackerActive : false;
+            if (category.items.length === 0) return null;
+
+            const categoryActive = category.items.some((item) => isRouteActive(item.href));
+            const submenuId =
+              category.id === "trackers"
+                ? "sidebar-trackers-submenu"
+                : `sidebar-${category.id}-submenu`;
+            const isExpanded = isCategoryExpanded(category.id);
+            // A collapsed desktop rail has no room for labels. Static category
+            // headers disappear entirely; the Trackers parent stays as an
+            // icon-only toggle so its submenu can be shown or hidden without
+            // expanding the whole rail.
+            const iconOnlyRail = collapsed && !isDrawer;
+
+            if (iconOnlyRail && !category.expandable) {
               return (
-                <section key={category.id} className="mb-4">
-                  <button
-                    type="button"
-                    onClick={toggleTrackers}
-                    aria-expanded={isExpanded}
-                    aria-controls="sidebar-trackers-submenu"
-                    className={cn(
-                      "w-full flex items-center gap-3 px-3.5 py-2.5 text-sm rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[44px]",
-                      collapsed && "lg:justify-center lg:px-2",
-                      isActive
-                        ? "bg-primary/10 text-primary font-semibold"
-                        : "text-muted-foreground hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-foreground",
-                    )}
-                  >
-                    <Activity
-                      className={cn("w-5 h-5 flex-shrink-0", isActive && "text-primary")}
-                      aria-hidden="true"
-                    />
-                    <span className={cn("flex-1 text-left truncate", collapsed && "lg:hidden")}>
-                      {category.label}
-                    </span>
-                    <ChevronDown
-                      className={cn(
-                        "w-4 h-4 flex-shrink-0 transition-transform duration-200",
-                        collapsed && "lg:hidden",
-                        isExpanded ? "rotate-0" : "-rotate-90",
-                      )}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  {isExpanded && (
-                    <div
-                      id="sidebar-trackers-submenu"
-                      className={cn(
-                        "mt-1 space-y-1",
-                        !collapsed && "ml-4 border-l border-border/60 pl-2",
-                      )}
-                    >
-                      {category.items.map((item) => (
-                        <div key={item.href}>
-                          {renderNavLink(item, isRouteActive(item.href))}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                <section key={category.id} className="mb-4 space-y-1">
+                  {category.items.map((item) => (
+                    <div key={item.href}>{renderNavLink(item, isRouteActive(item.href))}</div>
+                  ))}
                 </section>
               );
             }
 
             return (
               <section key={category.id} className="mb-4">
-                <h3
-                  className="px-3 py-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase mb-2"
+                <button
+                  type="button"
+                  onClick={() => toggleCategory(category.id)}
+                  aria-expanded={isExpanded}
+                  aria-controls={submenuId}
+                  aria-label={category.label}
+                  className={cn(
+                    "w-full flex items-center gap-3 px-3.5 py-2.5 text-sm rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[44px]",
+                    iconOnlyRail && "lg:justify-center lg:px-2",
+                    !category.expandable &&
+                      "text-[10px] font-bold tracking-wider uppercase text-muted-foreground",
+                    categoryActive
+                      ? "bg-primary/10 text-primary font-semibold"
+                      : "text-muted-foreground hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-foreground",
+                  )}
                 >
-                  {category.label}
-                </h3>
-                <div className="space-y-1">
-                  {category.items.map((item) => (
-                    <div key={item.href}>
-                      {renderNavLink(item, isRouteActive(item.href))}
-                    </div>
-                  ))}
-                </div>
+                  {category.expandable && (
+                    <Activity
+                      className={cn("w-5 h-5 flex-shrink-0", categoryActive && "text-primary")}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className={cn("flex-1 text-left truncate", iconOnlyRail && "lg:hidden")}>
+                    {category.label}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "w-4 h-4 flex-shrink-0 transition-transform duration-200",
+                      iconOnlyRail && "lg:hidden",
+                      isExpanded ? "rotate-0" : "-rotate-90",
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+                {isExpanded && (
+                  <div
+                    id={submenuId}
+                    className={cn(
+                      "mt-1 space-y-1",
+                      category.expandable && !iconOnlyRail && "ml-4 border-l border-border/60 pl-2",
+                      !category.expandable && "pl-2",
+                    )}
+                  >
+                    {category.items.map((item) => (
+                      <div key={item.href}>
+                        {renderNavLink(item, isRouteActive(item.href))}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             );
           })}

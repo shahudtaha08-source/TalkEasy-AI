@@ -167,7 +167,7 @@ export function NotificationPreferencesCard() {
                 type="checkbox"
                 checked={cat.enabled}
                 onChange={() => toggle(cat.key)}
-                className="w-4 h-4 accent-teal-600"
+                className="w-4 h-4 accent-primary"
               />
               <span className="text-sm text-slate-800 dark:text-slate-200">{cat.label}</span>
             </label>
@@ -191,7 +191,7 @@ export function NotificationPreferencesCard() {
   return (
     <section className="glass-card rounded-3xl p-8 space-y-6">
       <h2 className="font-bold text-base text-slate-700 dark:text-slate-300 flex items-center gap-2">
-        <Bell className="w-4 h-4 text-teal-600" /> Notifications
+        <Bell className="w-4 h-4 text-primary" /> Notifications
       </h2>
 
       {isLoading || !draft ? (
@@ -231,13 +231,13 @@ export function NotificationPreferencesCard() {
             </label>
           </div>
 
-          {renderSource("wellness", t("navWellnessInsights"), <Brain className="w-4 h-4" />, "text-teal-600")}
+          {renderSource("wellness", t("navWellnessInsights"), <Brain className="w-4 h-4" />, "text-primary")}
           {renderSource("wearable", t("navWearableInsights"), <HeartPulse className="w-4 h-4" />, "text-rose-600")}
 
           {/* Background reminders via Web Push — fire even when the tab is closed. */}
-          <div className="flex items-center justify-between gap-3 p-3 bg-teal-50/60 dark:bg-teal-900/20 rounded-xl border border-teal-100 dark:border-teal-900/40">
+          <div className="flex items-center justify-between gap-3 p-3 bg-primary/5 dark:bg-primary/10 rounded-xl border border-primary/20">
             <div className="flex items-start gap-2">
-              <BellRing className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />
+              <BellRing className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Background reminders</p>
                 <p className="text-xs text-muted-foreground">
@@ -266,7 +266,7 @@ export function NotificationPreferencesCard() {
                   type="button"
                   onClick={enableBackgroundReminders}
                   disabled={webPushBusy}
-                  className="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 whitespace-nowrap disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 whitespace-nowrap disabled:opacity-50 flex items-center gap-2"
                 >
                   {webPushBusy && <Loader2 className="w-4 h-4 animate-spin" />}
                   Enable
@@ -293,7 +293,7 @@ export function NotificationPreferencesCard() {
               <button
                 type="button"
                 onClick={requestBrowserPermission}
-                className="px-4 py-2 rounded-lg border border-teal-600 text-teal-700 dark:text-teal-400 text-sm font-semibold hover:bg-teal-50 dark:hover:bg-teal-900/20 whitespace-nowrap"
+                className="px-4 py-2 rounded-lg border border-primary text-primary text-sm font-semibold hover:bg-primary/5 dark:hover:bg-primary/10 whitespace-nowrap"
               >
                 Enable
               </button>
@@ -311,7 +311,7 @@ export function NotificationPreferencesCard() {
             type="button"
             onClick={() => save.mutate(draft)}
             disabled={save.isPending}
-            className="px-5 py-2.5 rounded-xl bg-teal-600 text-white font-bold hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+            className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
           >
             {save.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save notifications

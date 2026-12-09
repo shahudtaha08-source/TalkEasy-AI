@@ -8,7 +8,10 @@
     "build": "node script/build.mjs",
     "start": "cross-env NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
-    "test": "node --import tsx --test \"tests/*.test.ts\"",
+    "test": "cross-env NODE_ENV=test node --import tsx --test \"tests/*.test.ts\"",
+    "test:integration": "node --import tsx --test \"tests/integration/*.integration.test.ts\"",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium",
     "icons": "node scripts/generate-pwa-icons.mjs",
     "db:push": "drizzle-kit push"
   },
@@ -92,6 +95,7 @@
     "zod-validation-error": "^3.5.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@replit/vite-plugin-cartographer": "^0.4.4",
     "@replit/vite-plugin-dev-banner": "^0.1.1",
     "@replit/vite-plugin-runtime-error-modal": "^0.0.3",

@@ -7,15 +7,28 @@ import { db } from "./db";
 import { users, passwordResetTokens } from "@shared/schema";
 import { eq, sql, and, gt } from "drizzle-orm";
 import { sendEmail, getEmailConfigStatus, buildPasswordResetEmail, maskEmail } from "./email";
-import { forgotPasswordLimiter, verifyTokenLimiter, resetPasswordLimiter } from "./rate-limit";
+import {
+  forgotPasswordLimiter,
+  verifyTokenLimiter,
+  resetPasswordLimiter,
+  loginLimiter,
+  tryRateLimit,
+} from "./rate-limit";
+import { clientIp } from "./client-ip";
 
 /** Generic response text used for every reset request to prevent account enumeration. */
 const GENERIC_RESET_RESPONSE =
   "If an account exists with this email, a password reset link has been sent.";
 
 function clientKey(req: Request): string {
-  const ip = req.ip || req.socket?.remoteAddress || "unknown";
-  return String(ip);
+  return clientIp(req);
+}
+
+/** Rate-limit store failures fail closed for auth endpoints. */
+function rateLimitUnavailable(res: Response) {
+  return res.status(503).json({
+    message: "Service temporarily unavailable. Please try again later.",
+  });
 }
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -113,6 +126,22 @@ export function setupLocalAuth(app: Express) {
 
       if (!identifier || !password) return res.status(400).json({ message: "Email and password are required" });
 
+      // Brute-force throttle: 10 attempts per 15 minutes per client. Keyed by
+      // IP (not account) so an attacker cannot lock a known user out.
+      const limitKey = `login:ip:${clientKey(req)}`;
+      const limit = await tryRateLimit(loginLimiter, limitKey);
+      if (!limit.ok) {
+        console.error(`[rate-limit] login store unavailable (${limit.code}); failing closed`);
+        return rateLimitUnavailable(res);
+      }
+      if (!limit.result.allowed) {
+        res.setHeader("Retry-After", String(limit.result.retryAfterSeconds));
+        return res.status(429).json({
+          message: "Too many login attempts. Please try again later.",
+          retryAfter: limit.result.retryAfterSeconds,
+        });
+      }
+
       const normalizedIdentifier = identifier.toLowerCase();
       const [user] = await db.select().from(users).where(
         sql`lower(${users.email}) = ${normalizedIdentifier} OR lower(${users.username}) = ${normalizedIdentifier}`
@@ -126,6 +155,15 @@ export function setupLocalAuth(app: Express) {
       const accessToken = generateAccessToken(user.id);
       const refreshToken = generateRefreshToken(user.id);
       setAuthCookies(res, accessToken, refreshToken);
+
+      // A successful sign-in clears the failed-attempt budget for this client.
+      // A reset failure only leaves the (successful) client's counter intact;
+      // it never weakens the limit, so it is logged rather than failing login.
+      try {
+        await loginLimiter.reset(limitKey);
+      } catch {
+        console.warn("[rate-limit] login counter reset failed");
+      }
 
       const { passwordHash: _, ...userWithoutPassword } = user;
       return res.json(userWithoutPassword);
@@ -198,10 +236,19 @@ export function setupLocalAuth(app: Express) {
 
       // Throttle by IP and by target email so the endpoint cannot be used for
       // mail-bombing or anonymous enumeration probing.
-      const ipLimit = forgotPasswordLimiter.check(`ip:${clientKey(req)}`);
-      const emailLimit = forgotPasswordLimiter.check(`email:${normalizedEmail}`);
-      if (!ipLimit.allowed || !emailLimit.allowed) {
-        const retryAfter = Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds);
+      const [ipLimit, emailLimit] = await Promise.all([
+        tryRateLimit(forgotPasswordLimiter, `forgot:ip:${clientKey(req)}`),
+        tryRateLimit(forgotPasswordLimiter, `forgot:email:${normalizedEmail}`),
+      ]);
+      if (!ipLimit.ok || !emailLimit.ok) {
+        console.error("[rate-limit] forgot-password store unavailable; failing closed");
+        return rateLimitUnavailable(res);
+      }
+      if (!ipLimit.result.allowed || !emailLimit.result.allowed) {
+        const retryAfter = Math.max(
+          ipLimit.result.retryAfterSeconds,
+          emailLimit.result.retryAfterSeconds,
+        );
         res.setHeader("Retry-After", String(retryAfter));
         // Same generic message: do not reveal whether the address exists.
         return res.status(429).json({ message: "Too many requests. Please try again later.", retryAfter });
@@ -275,9 +322,13 @@ export function setupLocalAuth(app: Express) {
   // Verify reset token
   app.post("/api/auth/verify-reset-token", async (req: Request, res: Response) => {
     try {
-      const limit = verifyTokenLimiter.check(clientKey(req));
-      if (!limit.allowed) {
-        res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+      const limit = await tryRateLimit(verifyTokenLimiter, `verify:ip:${clientKey(req)}`);
+      if (!limit.ok) {
+        console.error("[rate-limit] verify-token store unavailable; failing closed");
+        return rateLimitUnavailable(res);
+      }
+      if (!limit.result.allowed) {
+        res.setHeader("Retry-After", String(limit.result.retryAfterSeconds));
         return res.status(429).json({ message: "Too many attempts. Please try again later." });
       }
 
@@ -310,9 +361,13 @@ export function setupLocalAuth(app: Express) {
   // Reset password
   app.post("/api/auth/reset-password", async (req: Request, res: Response) => {
     try {
-      const limit = resetPasswordLimiter.check(clientKey(req));
-      if (!limit.allowed) {
-        res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+      const limit = await tryRateLimit(resetPasswordLimiter, `reset:ip:${clientKey(req)}`);
+      if (!limit.ok) {
+        console.error("[rate-limit] reset-password store unavailable; failing closed");
+        return rateLimitUnavailable(res);
+      }
+      if (!limit.result.allowed) {
+        res.setHeader("Retry-After", String(limit.result.retryAfterSeconds));
         return res.status(429).json({ message: "Too many attempts. Please try again later." });
       }
 

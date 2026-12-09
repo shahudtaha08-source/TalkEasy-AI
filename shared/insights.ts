@@ -343,15 +343,25 @@ export function aggregateWearableInsights(
     return key && key >= range.start && key <= range.end;
   });
 
+  // Demo/sample readings must never be averaged together with real device
+  // readings and then presented as a real measurement. If any real rows exist,
+  // compute metrics from those only and disclose how many sample rows were
+  // excluded. If the period only contains sample rows, show them but keep the
+  // bundle flagged as demo so the UI can label it.
+  const demoRows = rows.filter((r) => r.isDemo === true);
+  const realRows = rows.filter((r) => r.isDemo !== true);
+  const isDemoData = rows.length > 0 && realRows.length === 0;
+  const metricRows = isDemoData ? demoRows : realRows;
+
   const datesWithData = new Set<string>();
-  rows.forEach((r) => { const k = toDateKey(r.date); if (k) datesWithData.add(k); });
+  metricRows.forEach((r) => { const k = toDateKey(r.date); if (k) datesWithData.add(k); });
 
   const metrics: InsightMetric[] = [];
   const highlights: InsightHighlight[] = [];
   const missingData: string[] = [];
 
   const byMetric = new Map<string, WearableRow[]>();
-  for (const row of rows) {
+  for (const row of metricRows) {
     if (!byMetric.has(row.metric)) byMetric.set(row.metric, []);
     byMetric.get(row.metric)!.push(row);
   }
@@ -379,12 +389,19 @@ export function aggregateWearableInsights(
 
   const coverage = coverageFrom(datesWithData, range);
   const { insufficientData, insufficientReason } = insufficiency({ period, coverage });
-  const isDemoData = rows.length > 0 && rows.every((r) => r.isDemo === true);
 
   if (rows.length === 0) {
     highlights.push({ id: "wearable-none", category: "device", priority: "info", title: "No device data", message: "No wearable measurements were recorded in this period. Connect or import a device to see device health insights." });
   } else if (isDemoData) {
     highlights.push({ id: "wearable-demo", category: "device", priority: "info", title: "Sample data only", message: "These readings are labelled sample/demo data and are not real measurements from a connected device." });
+  } else if (demoRows.length > 0) {
+    highlights.push({
+      id: "wearable-demo-excluded",
+      category: "device",
+      priority: "info",
+      title: "Sample data excluded",
+      message: `${demoRows.length} labelled sample/demo reading${demoRows.length === 1 ? " was" : "s were"} excluded from these averages; only device readings are shown.`,
+    });
   }
 
   return {
@@ -392,7 +409,7 @@ export function aggregateWearableInsights(
     period,
     range,
     generatedAt: now.toISOString(),
-    sampleCount: rows.length,
+    sampleCount: metricRows.length,
     coverage,
     metrics,
     highlights: sortHighlights(highlights),

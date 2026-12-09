@@ -95,8 +95,11 @@ test("hashed assets are cached immutably while the HTML shell stays revalidated"
 test("preferences autosave returns the written row without a follow-up select", () => {
   const routes = read("server/routes.ts");
 
-  assert.match(routes, /insert\(userPreferences\)\.values\(payload\)\.returning\(\)/);
-  assert.match(routes, /update\(userPreferences\)[\s\S]{0,240}?\.returning\(\)/);
+  assert.match(
+    routes,
+    /insert\(userPreferences\)[\s\S]{0,160}?\.onConflictDoUpdate\([\s\S]{0,160}?\.returning\(\)/,
+  );
+  assert.match(routes, /\.onConflictDoUpdate\(\{ target: userPreferences\.userId, set: payload \}\)/);
   assert.doesNotMatch(routes, /const \[updated\] = await db\.select\(\)\.from\(userPreferences\)/);
 });
 

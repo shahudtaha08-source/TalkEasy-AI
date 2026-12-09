@@ -17,6 +17,10 @@ export const ACCENT_PALETTES: { key: AccentPalette; label: string; color: string
   { key: "amber", label: "Amber", color: "hsl(40 80% 50%)" },
 ];
 
+export function isAccentPalette(value: unknown): value is AccentPalette {
+  return typeof value === "string" && ACCENT_PALETTES.some((p) => p.key === value);
+}
+
 export function applyPalette(palette: AccentPalette): void {
   if (typeof document === "undefined") return;
   document.documentElement.setAttribute("data-palette", palette);

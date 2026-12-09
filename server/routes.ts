@@ -12,6 +12,8 @@ import { SafetyDetector, SafetyEventLogger } from "./safety-detection";
 import { mlPatterns, mlAnomalies, mlClusters, mlForecasts, mlConfidence, mlWellnessDna } from "./ml/service";
 import { registerV6FeatureRoutes, require90DayAccess } from "./v6-features";
 import { getOrCreateEntitlement } from "./entitlement";
+import { parsePositiveInt, authorizeOwnedResource, parseInterventionUpdate } from "./security";
+import { classifyHealthRecord } from "./health-demo";
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   setupLocalAuth(app);
@@ -74,20 +76,21 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         updatedAt: new Date(),
       };
 
-      // One write round-trip instead of write + re-select: RETURNING hands back
-      // the saved row directly. This endpoint runs on every sidebar/layout
-      // autosave, so the extra SELECT is pure overhead.
-      const [saved] = existing
-        ? await db
-            .update(userPreferences)
-            .set(payload)
-            .where(eq(userPreferences.userId, userId))
-            .returning()
-        : await db.insert(userPreferences).values(payload).returning();
+      // Atomic upsert on the unique user_id column. Two tabs (or a retry that
+      // races the first insert) must not produce a duplicate-key error, and
+      // RETURNING avoids a second round-trip on this autosave hot path.
+      const [saved] = await db
+        .insert(userPreferences)
+        .values(payload)
+        .onConflictDoUpdate({ target: userPreferences.userId, set: payload })
+        .returning();
       res.json(saved);
     } catch (error) {
       console.error("User preferences save error:", error);
-      res.status(400).json({ message: "Failed to save user preferences" });
+      // Validation failures are handled above with a 400. Reaching this branch
+      // means the database/write failed, so report a server error rather than a
+      // misleading "bad request" that looks like the client's fault.
+      res.status(500).json({ message: "Failed to save user preferences", code: "PREFS_SAVE_FAILED" });
     }
   });
 
@@ -257,7 +260,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.delete("/api/water-entries/:id", isAuthenticated, async (req: any, res) => {
     try {
-      await db.delete(waterEntries).where(eq(waterEntries.id, parseInt(req.params.id)));
+      const id = parsePositiveInt(req.params.id);
+      if (id === null) return res.status(400).json({ message: "Invalid water entry id" });
+      const userId = req.user.claims.sub;
+      const deleted = await db
+        .delete(waterEntries)
+        .where(and(eq(waterEntries.id, id), eq(waterEntries.userId, userId)))
+        .returning();
+      if (!authorizeOwnedResource(deleted[0], userId).allowed) {
+        return res.status(404).json({ message: "Water entry not found" });
+      }
       res.json({ success: true });
     } catch { res.status(400).json({ message: "Failed to delete water entry" }); }
   });
@@ -291,12 +303,23 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.patch("/api/stress-entries/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const { interventionViewed } = req.body;
+      const id = parsePositiveInt(req.params.id);
+      if (id === null) return res.status(400).json({ message: "Invalid stress entry id" });
+
+      const update = parseInterventionUpdate(req.body);
+      if (!update.valid) {
+        return res.status(400).json({ message: "interventionViewed must be a boolean" });
+      }
+
+      const userId = req.user.claims.sub;
       const [updated] = await db
         .update(stressEntries)
-        .set({ interventionViewed })
-        .where(eq(stressEntries.id, parseInt(req.params.id)))
+        .set({ interventionViewed: update.interventionViewed })
+        .where(and(eq(stressEntries.id, id), eq(stressEntries.userId, userId)))
         .returning();
+      if (!authorizeOwnedResource(updated, userId).allowed) {
+        return res.status(404).json({ message: "Stress entry not found" });
+      }
       res.json(updated);
     } catch { res.status(400).json({ message: "Failed to update stress entry" }); }
   });
@@ -332,7 +355,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.post("/api/health-daily-records", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { date, heartRate, spo2, systolicBp, diastolicBp, ecgStatus, steps, isDemo, sleepHours, waterMl, stressLevel, mood, moodIntensity } = req.body;
+      const classification = classifyHealthRecord(req.body);
+      if (!classification.valid) {
+        return res.status(400).json({ message: classification.reason });
+      }
+      const { isDemo } = classification;
+      const { date, heartRate, spo2, systolicBp, diastolicBp, ecgStatus, steps, sleepHours, waterMl, stressLevel, mood, moodIntensity } = req.body;
 
       // Check if record exists for this date
       const [existing] = await db
@@ -398,16 +426,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.get("/api/reports/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const report = await db
+      const id = parsePositiveInt(req.params.id);
+      if (id === null) return res.status(400).json({ message: "Invalid report id" });
+      const userId = req.user.claims.sub;
+      const [report] = await db
         .select()
         .from(reports)
-        .where(eq(reports.id, parseInt(req.params.id)))
+        .where(and(eq(reports.id, id), eq(reports.userId, userId)))
         .limit(1);
-      if (report.length === 0) {
-        res.status(404).json({ message: "Report not found" });
-      } else {
-        res.json(report[0]);
+      if (!authorizeOwnedResource(report, userId).allowed) {
+        return res.status(404).json({ message: "Report not found" });
       }
+      res.json(report);
     } catch { res.status(400).json({ message: "Failed to fetch report" }); }
   });
 
@@ -422,14 +452,43 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     } catch { res.status(400).json({ message: "Invalid input" }); }
   });
   app.get(api.chat.history.path, isAuthenticated, async (req: any, res) => {
-    res.json(await db.select().from(messages).where(eq(messages.conversationId, parseInt(req.params.id))).orderBy(messages.createdAt));
+    try {
+      const conversationId = parsePositiveInt(req.params.id);
+      if (conversationId === null) return res.status(400).json({ message: "Invalid conversation id" });
+
+      const userId = req.user.claims.sub;
+      const [conversation] = await db
+        .select()
+        .from(conversations)
+        .where(and(eq(conversations.id, conversationId), eq(conversations.userId, userId)))
+        .limit(1);
+      if (!authorizeOwnedResource(conversation, userId).allowed) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
+      res.json(await db.select().from(messages).where(eq(messages.conversationId, conversationId)).orderBy(messages.createdAt));
+    } catch { res.status(400).json({ message: "Failed to fetch chat history" }); }
   });
 
   app.post(api.chat.sendMessage.path, isAuthenticated, async (req: any, res) => {
     try {
-      const id = parseInt(req.params.id);
-      const { content } = req.body;
+      const id = parsePositiveInt(req.params.id);
+      if (id === null) return res.status(400).json({ message: "Invalid conversation id" });
+
+      const { content } = req.body ?? {};
       const userId = req.user.claims.sub;
+
+      // Verify the conversation belongs to the caller before reading or
+      // inserting any messages. `messages` itself has no userId column.
+      const [conversation] = await db
+        .select()
+        .from(conversations)
+        .where(and(eq(conversations.id, id), eq(conversations.userId, userId)))
+        .limit(1);
+      if (!authorizeOwnedResource(conversation, userId).allowed) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
       const [user] = await db.select().from(users).where(eq(users.id, userId));
 
       await db.insert(messages).values({ conversationId: id, role: "user", content });

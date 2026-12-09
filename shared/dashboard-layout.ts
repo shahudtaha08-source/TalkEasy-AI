@@ -14,6 +14,9 @@ export const DASHBOARD_WIDGET_IDS = [
   "pattern-insights",
   "quick-actions",
   "recent-timeline",
+  "sleep-summary",
+  "water-summary",
+  "mood-trend-30",
 ] as const;
 
 export type DashboardWidgetId = (typeof DASHBOARD_WIDGET_IDS)[number];

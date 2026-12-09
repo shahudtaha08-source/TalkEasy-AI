@@ -73,7 +73,7 @@ import {
 } from "./web-push";
 import { latestSavedMoodCheckIn } from "./mood-reminder-scheduler";
 import { normalizePushSubscription } from "@shared/web-push";
-import { pushSubscriptionLimiter } from "./rate-limit";
+import { pushSubscriptionLimiter, tryRateLimit } from "./rate-limit";
 
 const PERIODS: InsightPeriod[] = ["daily", "weekly", "30day", "90day"];
 
@@ -522,9 +522,13 @@ export function registerV6FeatureRoutes(app: Express): void {
   app.post("/api/notifications/web-push/subscriptions", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const limit = pushSubscriptionLimiter.check(userId);
-      if (!limit.allowed) {
-        res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+      const limit = await tryRateLimit(pushSubscriptionLimiter, `push:user:${userId}`);
+      if (!limit.ok) {
+        console.error("[rate-limit] push-subscription store unavailable; failing closed");
+        return res.status(503).json({ message: "Service temporarily unavailable. Please try again later." });
+      }
+      if (!limit.result.allowed) {
+        res.setHeader("Retry-After", String(limit.result.retryAfterSeconds));
         return res.status(429).json({ message: "Too many subscription changes. Please try again later." });
       }
       const check = normalizePushSubscription(req.body);

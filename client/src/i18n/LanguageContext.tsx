@@ -6,6 +6,7 @@ import {
   type LanguageCode,
   type Translations,
 } from "./translations";
+import { isRTLLanguage, languageTag } from "./locale";
 import { useUser, useUpdateUser } from "@/hooks/use-user";
 
 interface LanguageContextType {
@@ -61,13 +62,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     };
   }, [language]);
 
-  // Manage RTL/LTR document direction when language changes
+  // Manage RTL/LTR document direction and the correct BCP-47 `lang` tag when
+  // the language changes. Only Urdu is RTL, but every language has its own tag.
   useEffect(() => {
-    const isUrdu = language === "Urdu";
-    const dir = isUrdu ? "rtl" : "ltr";
-    document.documentElement.dir = dir;
-    document.documentElement.lang = isUrdu ? "ur" : "en";
-    if (isUrdu) {
+    const rtl = isRTLLanguage(language);
+    document.documentElement.dir = rtl ? "rtl" : "ltr";
+    document.documentElement.lang = languageTag(language);
+    if (rtl) {
       document.documentElement.classList.add("rtl");
     } else {
       document.documentElement.classList.remove("rtl");
@@ -102,8 +103,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     [dictionary],
   );
 
-  const dir: "ltr" | "rtl" = language === "Urdu" ? "rtl" : "ltr";
-  const isRTL = language === "Urdu";
+  const dir: "ltr" | "rtl" = isRTLLanguage(language) ? "rtl" : "ltr";
+  const isRTL = isRTLLanguage(language);
 
   const value = useMemo(
     () => ({ language, setLanguage, t, dir, isRTL }),

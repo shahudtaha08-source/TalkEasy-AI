@@ -5,22 +5,22 @@ import { useInstallPrompt, type InstallPlatform } from "@/hooks/use-install-prom
 function manualSteps(platform: InstallPlatform): { icon: React.ReactNode; text: string }[] {
   if (platform === "ios") {
     return [
-      { icon: <Share className="w-4 h-4 text-teal-600" />, text: "Open TalkEasy in Safari." },
-      { icon: <Share className="w-4 h-4 text-teal-600" />, text: "Tap the Share button (the square with an arrow)." },
-      { icon: <CheckCircle2 className="w-4 h-4 text-teal-600" />, text: "Choose “Add to Home Screen”, then tap Add." },
+      { icon: <Share className="w-4 h-4 text-primary" />, text: "Open TalkEasy in Safari." },
+      { icon: <Share className="w-4 h-4 text-primary" />, text: "Tap the Share button (the square with an arrow)." },
+      { icon: <CheckCircle2 className="w-4 h-4 text-primary" />, text: "Choose “Add to Home Screen”, then tap Add." },
     ];
   }
   if (platform === "android") {
     return [
-      { icon: <MoreVertical className="w-4 h-4 text-teal-600" />, text: "In Chrome, tap the ⋮ menu (top-right)." },
-      { icon: <Download className="w-4 h-4 text-teal-600" />, text: "Tap “Install app” (or “Add to Home screen”)." },
-      { icon: <CheckCircle2 className="w-4 h-4 text-teal-600" />, text: "Confirm — TalkEasy opens in its own window." },
+      { icon: <MoreVertical className="w-4 h-4 text-primary" />, text: "In Chrome, tap the ⋮ menu (top-right)." },
+      { icon: <Download className="w-4 h-4 text-primary" />, text: "Tap “Install app” (or “Add to Home screen”)." },
+      { icon: <CheckCircle2 className="w-4 h-4 text-primary" />, text: "Confirm — TalkEasy opens in its own window." },
     ];
   }
   return [
-    { icon: <Download className="w-4 h-4 text-teal-600" />, text: "In Chrome or Edge, look for the install icon in the address bar." },
-    { icon: <MoreVertical className="w-4 h-4 text-teal-600" />, text: "Or open the browser menu (⋮) and choose “Install TalkEasy”." },
-    { icon: <CheckCircle2 className="w-4 h-4 text-teal-600" />, text: "Confirm — TalkEasy launches as its own app." },
+    { icon: <Download className="w-4 h-4 text-primary" />, text: "In Chrome or Edge, look for the install icon in the address bar." },
+    { icon: <MoreVertical className="w-4 h-4 text-primary" />, text: "Or open the browser menu (⋮) and choose “Install TalkEasy”." },
+    { icon: <CheckCircle2 className="w-4 h-4 text-primary" />, text: "Confirm — TalkEasy launches as its own app." },
   ];
 }
 
@@ -50,8 +50,8 @@ export function InstallApp({ variant = "card" }: InstallAppProps) {
 
   if (variant === "banner") {
     return (
-      <div className="relative rounded-2xl border border-teal-200 dark:border-teal-900/50 bg-gradient-to-r from-teal-50 to-sky-50 dark:from-teal-950/40 dark:to-sky-950/40 p-4 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-blue-500 flex items-center justify-center text-white flex-shrink-0">
+      <div className="relative rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 to-primary/5 p-4 flex items-center gap-3">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center text-white flex-shrink-0">
           <Smartphone className="w-5 h-5" />
         </div>
         <div className="flex-1 min-w-0">
@@ -69,7 +69,7 @@ export function InstallApp({ variant = "card" }: InstallAppProps) {
             type="button"
             onClick={handleInstall}
             disabled={busy}
-            className="px-3 py-2 rounded-lg bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap"
+            className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" /> Install
           </button>
@@ -89,7 +89,7 @@ export function InstallApp({ variant = "card" }: InstallAppProps) {
   return (
     <section className="glass-card rounded-3xl p-8 space-y-4">
       <h2 className="font-bold text-base text-slate-700 dark:text-slate-300 flex items-center gap-2">
-        <Smartphone className="w-4 h-4 text-teal-600" /> Install TalkEasy on your phone
+        <Smartphone className="w-4 h-4 text-primary" /> Install TalkEasy on your phone
       </h2>
       <p className="text-sm text-muted-foreground">
         Install the app for a standalone, full-screen experience with its own icon — and to receive
@@ -101,7 +101,7 @@ export function InstallApp({ variant = "card" }: InstallAppProps) {
           type="button"
           onClick={handleInstall}
           disabled={busy}
-          className="px-5 py-2.5 rounded-xl bg-teal-600 text-white font-bold hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+          className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
         >
           <Download className="w-4 h-4" /> Install app
         </button>

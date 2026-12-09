@@ -97,6 +97,32 @@ test("wearable bundle flags demo-only data and cannot masquerade as real", () =>
   assert.ok(bundle.highlights.some((h) => h.id === "wearable-demo"));
 });
 
+test("mixed demo and real readings never blend sample data into real averages", () => {
+  const bundle = aggregateWearableInsights(
+    {
+      measurements: [
+        { date: "2026-01-10", metric: "heart_rate", value: 200, unit: "bpm", source: "demo", isDemo: true },
+        { date: "2026-01-10", metric: "heart_rate", value: 60, unit: "bpm", source: "manual_import", isDemo: false },
+        { date: "2026-01-10", metric: "steps", value: 4000, unit: "steps", source: "manual_import", isDemo: false },
+      ],
+    },
+    "daily",
+    NOW,
+    0,
+  );
+
+  const heartRate = bundle.metrics.find((m) => m.key === "heart_rate");
+  assert.ok(heartRate);
+  assert.equal(heartRate!.value, 60, "the demo 200 bpm reading must not be averaged in");
+  assert.equal(heartRate!.sampleCount, 1);
+  assert.equal(bundle.sampleCount, 2, "only real device readings are counted");
+  assert.equal(bundle.isDemoData, false);
+  assert.ok(
+    bundle.highlights.some((h) => h.id === "wearable-demo-excluded"),
+    "the excluded sample reading must be disclosed",
+  );
+});
+
 test("30-day and 90-day enforce increased minimum-data requirements", () => {
   const oneDay = { moods: [{ date: "2026-01-10", mood: "Calm", intensity: 5 }] };
   const thirty = aggregateWellnessInsights(oneDay, "30day", NOW, 0);

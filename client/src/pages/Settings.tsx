@@ -11,6 +11,12 @@ import { LanguageCode } from "@/i18n/translations";
 import { isSidebarDisclaimerDismissed, restoreSidebarDisclaimer } from "@/lib/sidebar-disclaimer";
 import { useTheme } from "@/hooks/use-theme";
 import { ACCENT_PALETTES, type AccentPalette } from "@/lib/color-palettes";
+import {
+  normalizeHexColor,
+  pickReadableForeground,
+  contrastRatio,
+  type CustomColorKey,
+} from "@/lib/custom-colors";
 import { NotificationPreferencesCard } from "@/components/NotificationPreferences";
 import { InstallApp } from "@/components/InstallApp";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO, FEEDBACK_MAILTO, REVIEW_MAILTO } from "@/lib/contact";
@@ -49,19 +55,165 @@ function Field({ label, icon: Icon, children }: { label: string; icon: typeof Us
   return (
     <div className="space-y-1.5">
       <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-        <Icon className="w-4 h-4 text-teal-600" /> {label}
+        <Icon className="w-4 h-4 text-primary" /> {label}
       </label>
       {children}
     </div>
   );
 }
 
-const inputCls = "w-full px-4 py-3 rounded-xl border-2 border-border bg-card focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none transition-all text-slate-900 dark:text-slate-100";
+const inputCls = "w-full px-4 py-3 rounded-xl border-2 border-border bg-card focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all text-slate-900 dark:text-slate-100";
 const selectCls = `${inputCls} cursor-pointer`;
+
+/**
+ * Defaults used only to seed the native colour picker. They mirror the CSS
+ * palette and are never persisted unless the user actively picks a colour.
+ */
+const CUSTOM_COLOR_FALLBACKS: Record<CustomColorKey, string> = {
+  accentColor: "#36ab97",
+  backgroundColor: "#faf8f4",
+  surfaceColor: "#fcfaf7",
+};
+
+const CUSTOM_COLOR_LABELS: Record<CustomColorKey, { label: string; description: string }> = {
+  accentColor: {
+    label: "Accent colour",
+    description: "Buttons, links and active navigation. Replaces the preset accent.",
+  },
+  backgroundColor: {
+    label: "Page background",
+    description: "The main page canvas. Text and borders are derived for contrast.",
+  },
+  surfaceColor: {
+    label: "Card surface",
+    description: "Cards, popovers and the sidebar. Text is chosen automatically.",
+  },
+};
+
+function CustomColorField({
+  colorKey,
+  value,
+  onChange,
+}: {
+  colorKey: CustomColorKey;
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const { label, description } = CUSTOM_COLOR_LABELS[colorKey];
+  const fallback = CUSTOM_COLOR_FALLBACKS[colorKey];
+  const [draft, setDraft] = useState(value ?? "");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setDraft(value ?? "");
+    setError("");
+  }, [value]);
+
+  const commit = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) {
+      onChange(null);
+      setDraft("");
+      setError("");
+      return;
+    }
+    const normalized = normalizeHexColor(trimmed);
+    if (!normalized) {
+      // Invalid values do not break the theme; they simply clear the override
+      // so the preset palette/base CSS remains in effect.
+      onChange(null);
+      setDraft("");
+      setError("That is not a valid hex colour. The preset palette is being used instead.");
+      return;
+    }
+    onChange(normalized);
+    setDraft(normalized);
+    setError("");
+  };
+
+  const effective = value ?? fallback;
+  const foreground = pickReadableForeground(effective);
+  const ratio = contrastRatio(effective, foreground);
+
+  return (
+    <div className="space-y-1.5 rounded-xl border border-border bg-card p-3">
+      <div className="flex items-center justify-between gap-2">
+        <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">{label}</label>
+        {value && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange(null);
+              setDraft("");
+              setError("");
+            }}
+            className="text-xs font-medium text-primary hover:underline"
+          >
+            Use default
+          </button>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          aria-label={`${label} picker`}
+          value={effective}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setError("");
+            onChange(event.target.value);
+          }}
+          className="h-11 w-12 flex-shrink-0 cursor-pointer rounded-lg border border-border bg-transparent p-1"
+        />
+        <input
+          type="text"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commit();
+            }
+          }}
+          placeholder={fallback}
+          aria-label={`${label} hex value`}
+          aria-invalid={Boolean(error)}
+          className={cn(
+            "min-w-0 flex-1 rounded-lg border-2 bg-background px-3 py-2 font-mono text-sm outline-none transition-colors focus:ring-4",
+            error
+              ? "border-destructive focus:ring-destructive/10"
+              : "border-border focus:border-primary focus:ring-primary/10",
+          )}
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">{description}</p>
+      <p className="text-[11px] text-muted-foreground">
+        Automatic text: {foreground === "#ffffff" ? "light" : "dark"}
+        {ratio ? ` · contrast ${ratio.toFixed(1)}:1` : ""}
+      </p>
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export default function Settings() {
   const { t, language, setLanguage } = useTranslation();
-  const { theme, effective, setTheme, palette, setPalette } = useTheme();
+  const {
+    theme,
+    effective,
+    setTheme,
+    palette,
+    setPalette,
+    customColors,
+    setCustomColor,
+    resetCustomColors,
+    hasCustomColors,
+  } = useTheme();
   const { data: user, isLoading } = useUser();
   const { mutate: updateUser, isPending } = useUpdateUser();
   const { toast } = useToast();
@@ -115,7 +267,7 @@ export default function Settings() {
 
   if (isLoading) return (
     <div className="flex items-center justify-center min-h-96">
-      <Loader2 className="animate-spin w-10 h-10 text-teal-600" />
+      <Loader2 className="animate-spin w-10 h-10 text-primary" />
     </div>
   );
 
@@ -130,7 +282,7 @@ export default function Settings() {
         {/* Profile */}
         <section className="glass-card rounded-3xl p-5 sm:p-8 space-y-6">
           <div className="flex items-center gap-5 pb-6 border-b border-border">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-400 to-blue-500 flex items-center justify-center text-white shadow-lg text-2xl font-bold overflow-hidden flex-shrink-0">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center text-primary-foreground shadow-lg text-2xl font-bold overflow-hidden flex-shrink-0">
               {user?.profileImageUrl ? (
                 <img src={user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
               ) : (
@@ -183,7 +335,7 @@ export default function Settings() {
         {/* Location */}
         <section className="glass-card rounded-3xl p-5 sm:p-8 space-y-6">
           <h2 className="font-bold text-base text-slate-700 dark:text-slate-300 flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-teal-600" /> Location (used for Find Help)
+            <MapPin className="w-4 h-4 text-primary" /> Location (used for Find Help)
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label={t("cityLabel")} icon={MapPin}>
@@ -211,7 +363,7 @@ export default function Settings() {
         {/* Legal */}
         <section className="glass-card rounded-3xl p-5 sm:p-8 space-y-6">
           <h2 className="font-bold text-base text-slate-700 dark:text-slate-300 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-teal-600" /> Legal Information
+            <FileText className="w-4 h-4 text-primary" /> Legal Information
           </h2>
           <div className="space-y-3">
             <a
@@ -219,52 +371,52 @@ export default function Settings() {
               className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group"
             >
               <div className="flex items-center gap-3">
-                <FileText className="w-5 h-5 text-teal-600" />
+                <FileText className="w-5 h-5 text-primary" />
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white">Privacy Policy</p>
                   <p className="text-xs text-muted-foreground">How we collect and use your data</p>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-teal-600 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
             </a>
             <a
               href="/terms"
               className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group"
             >
               <div className="flex items-center gap-3">
-                <FileText className="w-5 h-5 text-teal-600" />
+                <FileText className="w-5 h-5 text-primary" />
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white">Terms & Conditions</p>
                   <p className="text-xs text-muted-foreground">Rules and guidelines for using TalkEasy</p>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-teal-600 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
             </a>
             <a
               href="/cookie-policy"
               className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group"
             >
               <div className="flex items-center gap-3">
-                <FileText className="w-5 h-5 text-teal-600" />
+                <FileText className="w-5 h-5 text-primary" />
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white">Cookie Policy</p>
                   <p className="text-xs text-muted-foreground">Information about cookies we use</p>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-teal-600 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
             </a>
             <a
               href="/cookie-preferences"
               className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group"
             >
               <div className="flex items-center gap-3">
-                <FileText className="w-5 h-5 text-teal-600" />
+                <FileText className="w-5 h-5 text-primary" />
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white">Cookie Preferences</p>
                   <p className="text-xs text-muted-foreground">Manage your cookie settings</p>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-teal-600 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
             </a>
           </div>
         </section>
@@ -272,7 +424,7 @@ export default function Settings() {
         {/* Appearance / theme */}
         <section className="glass-card rounded-3xl p-5 sm:p-8 space-y-6">
           <h2 className="font-bold text-base text-slate-700 dark:text-slate-300 flex items-center gap-2">
-            <Monitor className="w-4 h-4 text-teal-600" /> {t("appearanceLabel")}
+            <Monitor className="w-4 h-4 text-primary" /> {t("appearanceLabel")}
           </h2>
           <p className="text-sm text-muted-foreground">{t("appearanceDesc")}</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -291,13 +443,13 @@ export default function Settings() {
                   className={cn(
                     "flex flex-col items-center gap-2 p-3 rounded-xl border transition-colors",
                     active
-                      ? "bg-teal-100 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-400 shadow-lg shadow-teal-600/20"
+                      ? "bg-primary/10 border-primary/30 text-primary shadow-lg shadow-primary/20"
                       : "bg-card border-background text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   {option.icon}
                   <span className="text-sm font-medium">{option.label}</span>
-                  {active && <span className="text-[10px] bg-teal-200 dark:bg-teal-800 text-teal-700 dark:text-teal-300 rounded-full px-1.5 py-0.5">{t("active")}</span>}
+                  {active && <span className="text-[10px] bg-primary/20 text-primary rounded-full px-1.5 py-0.5">{t("active")}</span>}
                 </button>
               );
             })}
@@ -329,13 +481,47 @@ export default function Settings() {
                 );
               })}
             </div>
+            <p className="text-xs text-muted-foreground">
+              Choosing a preset also clears any custom accent colour.
+            </p>
+          </div>
+
+          {/* Custom colours */}
+          <div className="space-y-4 border-t border-border pt-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Custom colours</p>
+                <p className="text-xs text-muted-foreground">
+                  Optional hex overrides. Leave blank or enter an invalid value to use the preset palette.
+                </p>
+              </div>
+              {hasCustomColors && (
+                <button
+                  type="button"
+                  onClick={resetCustomColors}
+                  className="flex min-h-[44px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:underline"
+                >
+                  <RotateCcw className="h-3 w-3" /> Reset all
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {(Object.keys(CUSTOM_COLOR_LABELS) as CustomColorKey[]).map((key) => (
+                <CustomColorField
+                  key={key}
+                  colorKey={key}
+                  value={customColors[key]}
+                  onChange={(value) => setCustomColor(key, value)}
+                />
+              ))}
+            </div>
           </div>
         </section>
 
         {/* Sidebar customization */}
         <section className="glass-card rounded-3xl p-5 sm:p-8 space-y-6">
           <h2 className="font-bold text-base text-slate-700 dark:text-slate-300 flex items-center gap-2">
-            <SettingsIcon className="w-4 h-4 text-teal-600" /> Sidebar Navigation
+            <SettingsIcon className="w-4 h-4 text-primary" /> Sidebar Navigation
           </h2>
           <p className="text-sm text-muted-foreground">
             Show, hide and reorder sidebar navigation items. Essential items cannot be hidden.
@@ -343,6 +529,7 @@ export default function Settings() {
           <SidebarCustomizer config={sidebarConfig} onConfigChange={handleSidebarConfigChange} />
           {sidebarError && (
             <button
+              type="button"
               onClick={retrySave}
               className="text-sm text-destructive hover:underline"
             >
@@ -363,11 +550,11 @@ export default function Settings() {
         {/* Contact & feedback */}
         <section className="glass-card rounded-3xl p-5 sm:p-8 space-y-6">
           <h2 className="font-bold text-base text-slate-700 dark:text-slate-300 flex items-center gap-2">
-            <Mail className="w-4 h-4 text-teal-600" /> Contact & Feedback
+            <Mail className="w-4 h-4 text-primary" /> Contact & Feedback
           </h2>
           <p className="text-sm text-muted-foreground">
             Questions, feedback or reviews? Email us at{" "}
-            <a href={SUPPORT_MAILTO} className="font-semibold text-teal-600 hover:underline break-all">
+            <a href={SUPPORT_MAILTO} className="font-semibold text-primary hover:underline break-all">
               {SUPPORT_EMAIL}
             </a>
             . Tapping opens your email app with the address filled in.
@@ -378,26 +565,26 @@ export default function Settings() {
               className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group"
             >
               <div className="flex items-center gap-3">
-                <MessageSquare className="w-5 h-5 text-teal-600" />
+                <MessageSquare className="w-5 h-5 text-primary" />
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white">Send feedback</p>
                   <p className="text-xs text-muted-foreground">Tell us what to improve</p>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-teal-600 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
             </a>
             <a
               href={REVIEW_MAILTO}
               className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group"
             >
               <div className="flex items-center gap-3">
-                <Star className="w-5 h-5 text-teal-600" />
+                <Star className="w-5 h-5 text-primary" />
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white">Share a review</p>
                   <p className="text-xs text-muted-foreground">Tell us about your experience</p>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-teal-600 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
             </a>
           </div>
         </section>
@@ -405,7 +592,7 @@ export default function Settings() {
         {/* App / display preferences */}
         <section className="glass-card rounded-3xl p-5 sm:p-8 space-y-6">
           <h2 className="font-bold text-base text-slate-700 dark:text-slate-300 flex items-center gap-2">
-            <Info className="w-4 h-4 text-teal-600" /> {t("appInformation")}
+            <Info className="w-4 h-4 text-primary" /> {t("appInformation")}
           </h2>
           <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
             <div>
@@ -424,7 +611,7 @@ export default function Settings() {
                 <p className="font-semibold text-slate-900 dark:text-white">{t("resetSidebarDisclaimer")}</p>
                 <p className="text-xs text-muted-foreground">{t("disclaimerText")}</p>
               </div>
-              <RotateCcw className="w-4 h-4 text-teal-600 flex-shrink-0" />
+              <RotateCcw className="w-4 h-4 text-primary flex-shrink-0" />
             </button>
           )}
         </section>
@@ -433,7 +620,7 @@ export default function Settings() {
           <button
             type="submit"
             disabled={isPending}
-            className="px-8 py-3 rounded-xl bg-teal-600 text-white font-bold hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2 shadow-lg shadow-teal-600/20"
+            className="px-8 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2 shadow-lg shadow-primary/20"
           >
             {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
             {t("saveSettings")}
@@ -442,7 +629,7 @@ export default function Settings() {
       </form>
 
       <div className="text-center text-xs text-muted-foreground pb-6">
-        TalkEasy · Designed and Developed by <span className="font-semibold text-foreground">Taha Shahud</span>
+        TalkEasy ·
       </div>
     </div>
   );

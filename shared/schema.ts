@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgTable, timestamp, varchar, serial, integer, text, boolean, date, real, numeric } from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, timestamp, varchar, serial, integer, text, boolean, date, real, numeric, primaryKey } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -84,9 +84,11 @@ export const journals = pgTable("journals", {
 export const sleepEntries = pgTable("sleep_entries", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
-  nightSleep: integer("night_sleep").notNull(),
-  nap: integer("nap").default(0).notNull(),
-  totalSleep: integer("total_sleep").notNull(),
+  // Fractional hours are valid (e.g. 7.5h night + 0.5h nap). Integer columns
+  // silently rounded these values; migration 011 widens them to real.
+  nightSleep: real("night_sleep").notNull(),
+  nap: real("nap").default(0).notNull(),
+  totalSleep: real("total_sleep").notNull(),
   date: date("date").notNull().default(sql`CURRENT_DATE`),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (table) => [index("IDX_sleep_user_date").on(table.userId, table.date)]);
@@ -171,7 +173,7 @@ export const healthDailyRecords = pgTable("health_daily_records", {
   diastolicBp: integer("diastolic_bp"),    // mmHg — demo data
   ecgStatus: text("ecg_status"),           // demo/simulated record
   steps: integer("steps"),                 // demo data
-  isDemo: boolean("is_demo").default(true).notNull(), // Always true in v6.0
+  isDemo: boolean("is_demo").default(false).notNull(), // true only for explicitly simulated wearable metrics
   // Real user-entered metrics
   sleepHours: real("sleep_hours"),
   waterMl: integer("water_ml").default(0),
@@ -507,3 +509,23 @@ export const insertUserPreferenceSchema = createInsertSchema(userPreferences).om
 
 export type UserPreference = typeof userPreferences.$inferSelect;
 export type InsertUserPreference = z.infer<typeof insertUserPreferenceSchema>;
+
+// ─── v6.6.3 · SHARED RATE LIMITING (multi-instance safe) ─────────────────────
+/**
+ * Fixed-window counters shared by every app instance through PostgreSQL.
+ *
+ * `hits` is incremented with one atomic upsert per request, so concurrent
+ * requests and independent processes cannot each get a fresh budget. Rows are
+ * bounded by the window and deleted by the janitor once `expires_at` passes.
+ * The application never stores user data here — only a caller-supplied bucket
+ * key such as `login:ip:203.0.113.5`.
+ */
+export const rateLimitBuckets = pgTable("rate_limit_buckets", {
+  bucketKey: text("bucket_key").notNull(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  hits: integer("hits").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.bucketKey, table.windowStart] }),
+  index("IDX_rate_limit_buckets_expires").on(table.expiresAt),
+]);

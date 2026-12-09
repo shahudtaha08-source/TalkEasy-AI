@@ -413,6 +413,8 @@ export interface Translations {
   locationDenied: string;
   locationHint: string;
   locationPrivacyNote: string;
+  emergencyOutsideIndia: string;
+  providerDataNotice: string;
 
   /* ── Dashboard & mood check-in ── */
   dashNoMoodYet: string;
@@ -582,6 +584,7 @@ export interface Translations {
   sampleCount: string;
   missingDataLabel: string;
   noDataYet: string;
+  couldNotLoad: string;
   insufficientDataTitle: string;
   insufficientDataBody: string;
   premiumRequiredTitle: string;
